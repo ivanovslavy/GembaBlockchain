@@ -78,3 +78,12 @@ monitoring/*.secret
 
 # A locally-filled real notify.env next to the example must never be committed
 gemba-validator/auto/notify.env
+
+# Ръчни резервни копия и скрити чернови — не се проследяват (добавено 11.11.2026).
+# Тук попадаха .bak-preblackout/.bak-nosale/.bak-prefund и _hidden/ — стари снимки преди операции;
+# един от тях (stress/wallets.json.bak-prefund) носеше тестови ключове, които НЕ бива да влизат в git.
+*.bak
+*.bak-*
+*.boxaddrs-*
+*~
+/frontend/landing/_hidden/
