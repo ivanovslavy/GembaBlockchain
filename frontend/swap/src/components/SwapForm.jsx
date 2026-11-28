@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { useAccount, useChainId, useBalance, useReadContract, useWriteContract, useWaitForTransactionReceipt } from "wagmi";
+import { useAccount, useChainId, useBalance, useReadContract, useWaitForTransactionReceipt } from "wagmi";
+import { useWriteContract } from "../lib/write.js";
 import { readContracts } from "wagmi/actions";
 import { parseUnits, formatUnits, isAddress, getAddress } from "viem";
 import { DEX, NATIVE, ROUTER_ABI, ERC20_ABI, WGMB_ABI, wagmiConfig, DEFAULT_CHAIN_ID } from "../config/chains.js";
@@ -79,7 +80,7 @@ export default function SwapForm() {
     setErr("");
     // T-1: approve exactly the amount being swapped (not maxUint256) — limits blast radius if the token/router misbehaves.
     try { const h = await writeContractAsync({ address: tIn.address, abi: ERC20_ABI, functionName: "approve", args: [dex.router, amountIn] }); setTxHash(h); await refetchAllow(); }
-    catch (e) { console.error(e); setErr("Approval failed — please try again or check your wallet."); }
+    catch (e) { console.error(e); setErr(e?.code === "WRONG_NETWORK" ? e.message : "Approval failed — please try again or check your wallet."); }
   }
   async function doSwap() {
     setErr(""); setTxHash(null);
@@ -92,7 +93,7 @@ export default function SwapForm() {
       else if (tOut.isNative) h = await writeContractAsync({ address: dex.router, abi: ROUTER_ABI, functionName: "swapExactTokensForETH", args: [amountIn, minOut, path, address, deadline] });
       else h = await writeContractAsync({ address: dex.router, abi: ROUTER_ABI, functionName: "swapExactTokensForTokens", args: [amountIn, minOut, path, address, deadline] });
       setTxHash(h); setAmount("");
-    } catch (e) { console.error(e); setErr("Swap failed — please try again or check your wallet."); }
+    } catch (e) { console.error(e); setErr(e?.code === "WRONG_NETWORK" ? e.message : "Swap failed — please try again or check your wallet."); }
   }
 
   const rate = out > 0n && amountIn > 0n ? (Number(formatUnits(out, tOut.decimals)) / Number(formatUnits(amountIn, tIn.decimals))) : 0;

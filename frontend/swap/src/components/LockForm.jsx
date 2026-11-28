@@ -1,8 +1,9 @@
 import { useState } from "react";
 import {
   useAccount, useChainId, useReadContract, useReadContracts,
-  useWriteContract, useWaitForTransactionReceipt,
+  useWaitForTransactionReceipt,
 } from "wagmi";
+import { useWriteContract } from "../lib/write.js";
 import { parseUnits, formatUnits, isAddress, getAddress } from "viem";
 import { DEX, LOCKER_ABI, ERC20_ABI, DEFAULT_CHAIN_ID } from "../config/chains.js";
 import ConnectButton from "./ConnectButton.jsx";
@@ -58,7 +59,7 @@ export default function LockForm() {
     setErr("");
     // T-1: approve exactly the amount being locked (not maxUint256) — limits blast radius if the token/locker misbehaves.
     try { const h = await writeContractAsync({ address: token, abi: ERC20_ABI, functionName: "approve", args: [locker, amtWei] }); setTxHash(h); }
-    catch (e) { console.error(e); setErr("Approval failed — please try again or check your wallet."); }
+    catch (e) { console.error(e); setErr(e?.code === "WRONG_NETWORK" ? e.message : "Approval failed — please try again or check your wallet."); }
   }
   async function doLock() {
     setErr(""); setTxHash(null);
@@ -66,12 +67,12 @@ export default function LockForm() {
       const h = await writeContractAsync({ address: locker, abi: LOCKER_ABI, functionName: "lock", args: [token, amtWei, BigInt(unlockUnix)] });
       setTxHash(h); setAmount("");
       setTimeout(() => { refetchIds(); refetchLocks(); }, 4000);
-    } catch (e) { console.error(e); setErr("Lock failed — please try again or check your wallet."); }
+    } catch (e) { console.error(e); setErr(e?.code === "WRONG_NETWORK" ? e.message : "Lock failed — please try again or check your wallet."); }
   }
   async function doWithdraw(id) {
     setErr(""); setTxHash(null);
     try { const h = await writeContractAsync({ address: locker, abi: LOCKER_ABI, functionName: "withdraw", args: [id] }); setTxHash(h); setTimeout(() => refetchLocks(), 4000); }
-    catch (e) { console.error(e); setErr("Withdraw failed — please try again or check your wallet."); }
+    catch (e) { console.error(e); setErr(e?.code === "WRONG_NETWORK" ? e.message : "Withdraw failed — please try again or check your wallet."); }
   }
 
   const now = Math.floor(Date.now() / 1000);

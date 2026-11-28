@@ -1,14 +1,16 @@
-import { useAccount, useConnect, useDisconnect, useSwitchChain, useChainId } from "wagmi";
+import { useAccount, useConnect, useDisconnect, useSwitchChain } from "wagmi";
 import { DEFAULT_CHAIN_ID } from "../config/chains.js";
 
 const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 export default function ConnectButton() {
-  const { address, isConnected } = useAccount();
+  const { address, isConnected, chainId: walletChainId } = useAccount();
   const { connect, connectors, isPending } = useConnect();
   const { disconnect } = useDisconnect();
   const { switchChain } = useSwitchChain();
-  const chainId = useChainId();
+  // the WALLET's chain (undefined when it is on a chain this site does not support) — useChainId() would fall back to
+  // GembaBlockchain and hide this button while MetaMask is on Sepolia (28.11.2026)
+  const chainId = walletChainId;
 
   if (!isConnected) {
     const injected = connectors.find((c) => c.id === "injected") || connectors[0];
