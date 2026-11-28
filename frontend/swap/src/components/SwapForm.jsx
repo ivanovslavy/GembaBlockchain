@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAccount, useChainId, useBalance, useReadContract, useWaitForTransactionReceipt } from "wagmi";
 import { useWriteContract } from "../lib/write.js";
 import { readContracts } from "wagmi/actions";
 import { parseUnits, formatUnits, isAddress, getAddress } from "viem";
 import { DEX, NATIVE, ROUTER_ABI, ERC20_ABI, WGMB_ABI, wagmiConfig, DEFAULT_CHAIN_ID } from "../config/chains.js";
 import ConnectButton from "./ConnectButton.jsx";
+import { approveAndWait, GAS_RESERVE } from "../lib/approve.js";
 
 const fmt = (v, d, p = 6) => { try { const n = Number(formatUnits(v, d)); return n.toLocaleString(undefined, { maximumFractionDigits: p }); } catch { return "0"; } };
 const parse = (a, d) => { try { return a ? parseUnits(a, d) : 0n; } catch { return 0n; } };
@@ -23,6 +24,7 @@ export default function SwapForm() {
   const [picking, setPicking] = useState(null); // 'in' | 'out' | null
   const [err, setErr] = useState("");
   const [txHash, setTxHash] = useState(null);
+  const [step, setStep] = useState(""); // "" | "approve" | "swap" — the one-click approve + swap
 
   const amountIn = parse(amount, tIn.decimals);
   const wrapAddr = (t) => (t.isNative ? getAddress(dex.wgmb) : getAddress(t.address));
@@ -49,8 +51,8 @@ export default function SwapForm() {
   const minOut = isWrapUnwrap ? amountIn : routerOut - (routerOut * slipBps) / 10000n;
 
   // balances
-  const { data: balNative } = useBalance({ address, query: { enabled: !!address && tIn.isNative } });
-  const { data: balErc } = useReadContract({ address: tIn.isNative ? undefined : tIn.address, abi: ERC20_ABI, functionName: "balanceOf", args: [address], query: { enabled: !!address && !tIn.isNative } });
+  const { data: balNative, refetch: refetchNative } = useBalance({ address, query: { enabled: !!address && tIn.isNative } });
+  const { data: balErc, refetch: refetchErc } = useReadContract({ address: tIn.isNative ? undefined : tIn.address, abi: ERC20_ABI, functionName: "balanceOf", args: [address], query: { enabled: !!address && !tIn.isNative } });
   const balIn = tIn.isNative ? (balNative?.value ?? 0n) : (balErc ?? 0n);
 
   // allowance (erc20 in)
@@ -59,6 +61,8 @@ export default function SwapForm() {
 
   const { writeContractAsync, isPending } = useWriteContract();
   const { isLoading: mining, isSuccess: mined } = useWaitForTransactionReceipt({ hash: txHash, query: { enabled: !!txHash } });
+  // after a mined tx the "You pay" balance (and MAX) must be the new one, not the one before it
+  useEffect(() => { if (mined) { refetchNative(); if (!tIn.isNative) refetchErc(); refetchAllow(); } }, [mined]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function flip() { setTIn(tOut); setTOut(tIn); setAmount(""); }
 
@@ -76,11 +80,22 @@ export default function SwapForm() {
     } catch { setErr("Could not read token (not an ERC-20?)."); }
   }
 
-  async function doApprove() {
-    setErr("");
-    // T-1: approve exactly the amount being swapped (not maxUint256) — limits blast radius if the token/router misbehaves.
-    try { const h = await writeContractAsync({ address: tIn.address, abi: ERC20_ABI, functionName: "approve", args: [dex.router, amountIn] }); setTxHash(h); await refetchAllow(); }
-    catch (e) { console.error(e); setErr(e?.code === "WRONG_NETWORK" ? e.message : "Approval failed — please try again or check your wallet."); }
+  // one click: approve exactly amountIn, wait for it, then swap
+  async function doApproveAndSwap() {
+    setErr(""); setTxHash(null);
+    try {
+      setStep("approve");
+      await approveAndWait(writeContractAsync, { token: tIn.address, owner: address, spender: dex.router, amount: amountIn });
+      await refetchAllow();
+      setStep("swap");
+      await doSwap();
+    } catch (e) { console.error(e); setErr(e?.code === "WRONG_NETWORK" ? e.message : e?.shortMessage?.startsWith("The approval") ? e.shortMessage : "Approval failed — please try again or check your wallet."); }
+    finally { setStep(""); }
+  }
+  // MAX: the whole token balance; for GMB the balance minus a small reserve for the network fee
+  function setMax() {
+    const v = tIn.isNative ? (balIn > GAS_RESERVE ? balIn - GAS_RESERVE : 0n) : balIn;
+    setAmount(formatUnits(v, tIn.decimals));
   }
   async function doSwap() {
     setErr(""); setTxHash(null);
@@ -108,7 +123,7 @@ export default function SwapForm() {
   return (
     <>
       <div className="tokrow">
-        <div className="lbl"><span>You pay</span>{address && <span>Balance: {fmt(balIn, tIn.decimals)} {tIn.symbol}</span>}</div>
+        <div className="lbl"><span>You pay</span>{address && <span>Balance: {fmt(balIn, tIn.decimals)} {tIn.symbol} <button className="pill" data-testid="swap-max" onClick={setMax} title={tIn.isNative ? "Whole balance minus 0.01 GMB for the network fee" : "Whole balance"}>max</button></span>}</div>
         <div className="line">
           <input className="amt" inputMode="decimal" placeholder="0.0" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} />
           <button className="tokbtn" onClick={() => setPicking("in")}>{tIn.symbol} ▾</button>
@@ -142,7 +157,8 @@ export default function SwapForm() {
         : insufficient ? <button className="btn" disabled>Insufficient {tIn.symbol}</button>
         : amountIn === 0n ? <button className="btn" disabled>Enter an amount</button>
         : !isWrapUnwrap && (quoteErr || out === 0n) ? <button className="btn" disabled>No liquidity for this pair</button>
-        : needApprove ? <button className="btn" disabled={isPending || mining} onClick={doApprove}>{isPending || mining ? "Approving…" : `Approve ${tIn.symbol}`}</button>
+        : step ? <button className="btn" disabled>{step === "approve" ? `Approving ${tIn.symbol}… (the swap follows)` : "Swap — confirm in wallet…"}</button>
+        : needApprove ? <button className="btn" disabled={isPending || mining} onClick={doApproveAndSwap}>{`Approve ${tIn.symbol} & Swap`}</button>
         : <button className="btn" disabled={isPending || mining} onClick={doSwap}>{isPending ? "Confirm in wallet…" : mining ? "Processing…" : isWrap ? "Wrap" : isUnwrap ? "Unwrap" : "Swap"}</button>}
 
       {err && <div className="err">{err}</div>}

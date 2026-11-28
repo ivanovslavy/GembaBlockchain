@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   useAccount, useChainId, useBalance, useReadContract, useReadContracts,
   useWaitForTransactionReceipt,
@@ -7,6 +7,7 @@ import { useWriteContract } from "../lib/write.js";
 import { parseUnits, formatUnits, isAddress, getAddress, zeroAddress } from "viem";
 import { DEX, ROUTER_ABI, FACTORY_ABI, PAIR_ABI, ERC20_ABI, DEFAULT_CHAIN_ID } from "../config/chains.js";
 import ConnectButton from "./ConnectButton.jsx";
+import { approveAndWait, GAS_RESERVE } from "../lib/approve.js";
 
 const fmt = (v, d, p = 6) => { try { return Number(formatUnits(v ?? 0n, d)).toLocaleString(undefined, { maximumFractionDigits: p }); } catch { return "0"; } };
 const parse = (a, d) => { try { return a ? parseUnits(a, d) : 0n; } catch { return 0n; } };
@@ -27,13 +28,14 @@ export default function LiquidityForm() {
   const [lpAmt, setLpAmt] = useState("");
   const [err, setErr] = useState("");
   const [txHash, setTxHash] = useState(null);
+  const [step, setStep] = useState(""); // "" | "approve" | "act" — the one-click approve + add / remove
 
   const valid = isAddress(tokenAddr);
   const token = valid ? getAddress(tokenAddr) : undefined;
   const wrongChain = isConnected && chainId !== DEFAULT_CHAIN_ID;
   const slipBps = BigInt(Math.round(Number(slip || "0.5") * 100));
 
-  const { data: meta } = useReadContracts({
+  const { data: meta, refetch: refetchMeta } = useReadContracts({
     contracts: valid ? [
       { address: token, abi: ERC20_ABI, functionName: "symbol" },
       { address: token, abi: ERC20_ABI, functionName: "decimals" },
@@ -50,7 +52,7 @@ export default function LiquidityForm() {
   const { data: pair } = useReadContract({ address: dex.factory, abi: FACTORY_ABI, functionName: "getPair", args: [token, wgmb], query: { enabled: valid } });
   const hasPair = pair && pair !== zeroAddress;
 
-  const { data: pd } = useReadContracts({
+  const { data: pd, refetch: refetchPd } = useReadContracts({
     contracts: hasPair ? [
       { address: pair, abi: PAIR_ABI, functionName: "getReserves" },
       { address: pair, abi: PAIR_ABI, functionName: "token0" },
@@ -74,7 +76,7 @@ export default function LiquidityForm() {
   }
   const pooled = hasPair && rToken > 0n && rGmb > 0n;
 
-  const { data: gmbBal } = useBalance({ address, query: { enabled: !!address } });
+  const { data: gmbBal, refetch: refetchGmb } = useBalance({ address, query: { enabled: !!address, refetchInterval: 10000 } });
 
   // --- ADD amounts ---
   const amtTokenWei = parse(amtToken, dec);
@@ -90,13 +92,27 @@ export default function LiquidityForm() {
 
   const { writeContractAsync, isPending } = useWriteContract();
   const { isLoading: mining, isSuccess: mined } = useWaitForTransactionReceipt({ hash: txHash, query: { enabled: !!txHash } });
+  useEffect(() => { if (mined) { refetchGmb(); refetchMeta(); refetchPd(); } }, [mined]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function approve(tokenAddrToApprove) {
-    setErr("");
-    // T-1: approve exactly what this action needs (the token amount being added, or the LP being removed) — not maxUint256.
+  // one click: approve exactly what the action needs (the token amount being added, or the LP being removed), wait, act
+  async function approveAndThen(tokenAddrToApprove, action) {
+    setErr(""); setTxHash(null);
     const amt = tokenAddrToApprove === pair ? lpWei : amtTokenWei;
-    try { const h = await writeContractAsync({ address: tokenAddrToApprove, abi: ERC20_ABI, functionName: "approve", args: [dex.router, amt] }); setTxHash(h); }
-    catch (e) { console.error(e); setErr(e?.code === "WRONG_NETWORK" ? e.message : "Approval failed — please try again or check your wallet."); }
+    try {
+      setStep("approve");
+      await approveAndWait(writeContractAsync, { token: tokenAddrToApprove, owner: address, spender: dex.router, amount: amt });
+      setStep("act");
+      await action();
+    } catch (e) { console.error(e); setErr(e?.code === "WRONG_NETWORK" ? e.message : e?.shortMessage?.startsWith("The approval") ? e.shortMessage : "Approval failed — please try again or check your wallet."); }
+    finally { setStep(""); }
+  }
+  // MAX: the GMB a deposit may use is the balance minus a small reserve for the network fee
+  const gmbSpendable = gmbBal?.value && gmbBal.value > GAS_RESERVE ? gmbBal.value - GAS_RESERVE : 0n;
+  function maxToken() {
+    // existing pool: GMB follows the ratio, so the token is capped by what the GMB balance can match
+    let v = tokBal;
+    if (pooled && rGmb > 0n) { const byGmb = (gmbSpendable * rToken) / rGmb; if (byGmb < v) v = byGmb; }
+    setAmtToken(formatUnits(v, dec));
   }
   async function doAdd() {
     setErr(""); setTxHash(null);
@@ -145,11 +161,11 @@ export default function LiquidityForm() {
       {mode === "add" ? (
         <>
           <div className="tokrow">
-            <div className="lbl"><span>{sym} amount</span>{valid && <span>Balance: {fmt(tokBal, dec)}</span>}</div>
+            <div className="lbl"><span>{sym} amount</span>{valid && <span>Balance: {fmt(tokBal, dec)} <button className="pill" data-testid="liq-max-token" onClick={maxToken} title={pooled ? "As much as your balances allow at the pool's ratio" : "Whole balance"}>max</button></span>}</div>
             <input className="amt" inputMode="decimal" placeholder="0.0" value={amtToken} onChange={(e) => setAmtToken(e.target.value.replace(/[^0-9.]/g, ""))} />
           </div>
           <div className="tokrow">
-            <div className="lbl"><span>GMB amount{pooled ? " (auto)" : ""}</span>{address && <span>Balance: {fmt(gmbBal?.value, 18)}</span>}</div>
+            <div className="lbl"><span>GMB amount{pooled ? " (auto)" : ""}</span>{address && <span>Balance: {fmt(gmbBal?.value, 18)}{!pooled && <> <button className="pill" data-testid="liq-max-gmb" onClick={() => setAmtGmbManual(formatUnits(gmbSpendable, 18))} title="Whole balance minus 0.01 GMB for the network fee">max</button></>}</span>}</div>
             <input className="amt" inputMode="decimal" placeholder="0.0" readOnly={pooled}
               value={pooled ? (amtTokenWei > 0n ? fmt(amtGmbWei, 18) : "") : amtGmbManual}
               onChange={(e) => setAmtGmbManual(e.target.value.replace(/[^0-9.]/g, ""))} />
@@ -178,11 +194,13 @@ export default function LiquidityForm() {
         : !valid ? <button className="btn" disabled>Enter a token address</button>
         : mode === "add" ? (
           amtTokenWei === 0n || amtGmbWei === 0n ? <button className="btn" disabled>Enter amounts</button>
-          : needTokenApproval ? <button className="btn" disabled={isPending || mining} onClick={() => approve(token)}>{isPending || mining ? "Approving…" : `Approve ${sym}`}</button>
+          : step ? <button className="btn" disabled>{step === "approve" ? `Approving ${sym}… (adding follows)` : "Add liquidity — confirm in wallet…"}</button>
+          : needTokenApproval ? <button className="btn" disabled={isPending || mining} onClick={() => approveAndThen(token, doAdd)}>{`Approve ${sym} & Add liquidity`}</button>
           : <button className="btn" disabled={isPending || mining} onClick={doAdd}>{isPending ? "Confirm in wallet…" : mining ? "Adding…" : "Add liquidity"}</button>
         ) : (
           !hasPair || lpWei === 0n ? <button className="btn" disabled>Enter LP amount</button>
-          : needLpApproval ? <button className="btn" disabled={isPending || mining} onClick={() => approve(pair)}>{isPending || mining ? "Approving…" : "Approve LP"}</button>
+          : step ? <button className="btn" disabled>{step === "approve" ? "Approving LP… (removing follows)" : "Remove liquidity — confirm in wallet…"}</button>
+          : needLpApproval ? <button className="btn" disabled={isPending || mining} onClick={() => approveAndThen(pair, doRemove)}>Approve LP & Remove liquidity</button>
           : <button className="btn" disabled={isPending || mining} onClick={doRemove}>{isPending ? "Confirm in wallet…" : mining ? "Removing…" : "Remove liquidity"}</button>
         )}
 
