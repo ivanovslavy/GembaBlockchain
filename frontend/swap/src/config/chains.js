@@ -44,6 +44,14 @@ export const DEX = {
     factory: "0x15752A99d2e06d001F5d228AA158EbD687276DB4",
     wgmb: "0x4A74DB9c9cE285960d01B53a626945DDd100e8d8",
     locker: "0xa2bf89D6FDAA3d72310DD82A9da40032abd398c6",
+    // Official Uniswap V3 (deployed 28.11.2026, GembaTools scripts/deployed-uniswap-v3-gembatestnet.json). Swaps go
+    // straight through SwapRouter02's V3 functions — no platform fee, like GembaSwap's V2 router.
+    v3: {
+      factory: "0x6B10501aAe5decA1EaC80BA2e0028cEcdeA217B6",
+      positionManager: "0x90EfBf15F047b2652715D6D3d3fb17111382C8B7",
+      swapRouter02: "0x40BC6E83abA6Cc3548FE68932F4c09016257C32C",
+      quoterV2: "0x8af7146e7BE7Fa53faaF70235D409417e5A686A5",
+    },
   },
   821206: { router: "", factory: "", wgmb: "", locker: "" },
 };
@@ -123,3 +131,53 @@ export const WGMB_ABI = [
 ];
 
 export const NATIVE = { address: "native", symbol: "GMB", name: "Gemba", decimals: 18, isNative: true };
+
+// ---- Uniswap V3 ----
+export const V3_FEES = [100, 500, 3000, 10000];
+export const V3_FACTORY_ABI = [
+  { name: "getPool", type: "function", stateMutability: "view", inputs: [{ type: "address" }, { type: "address" }, { type: "uint24" }], outputs: [{ type: "address" }] },
+];
+export const V3_POOL_ABI = [
+  { name: "slot0", type: "function", stateMutability: "view", inputs: [], outputs: [{ name: "sqrtPriceX96", type: "uint160" }, { name: "tick", type: "int24" }, { type: "uint16" }, { type: "uint16" }, { type: "uint16" }, { type: "uint8" }, { type: "bool" }] },
+  { name: "liquidity", type: "function", stateMutability: "view", inputs: [], outputs: [{ type: "uint128" }] },
+];
+// QuoterV2 is nonpayable on-chain but only ever eth_call-ed — declared view so it can be read like a view.
+export const QUOTER_V2_ABI = [
+  { name: "quoteExactInputSingle", type: "function", stateMutability: "view",
+    inputs: [{ name: "params", type: "tuple", components: [{ name: "tokenIn", type: "address" }, { name: "tokenOut", type: "address" }, { name: "amountIn", type: "uint256" }, { name: "fee", type: "uint24" }, { name: "sqrtPriceLimitX96", type: "uint160" }] }],
+    outputs: [{ name: "amountOut", type: "uint256" }, { type: "uint160" }, { type: "uint32" }, { type: "uint256" }] },
+];
+export const SWAP_ROUTER02_ABI = [
+  { name: "exactInputSingle", type: "function", stateMutability: "payable",
+    inputs: [{ name: "params", type: "tuple", components: [{ name: "tokenIn", type: "address" }, { name: "tokenOut", type: "address" }, { name: "fee", type: "uint24" }, { name: "recipient", type: "address" }, { name: "amountIn", type: "uint256" }, { name: "amountOutMinimum", type: "uint256" }, { name: "sqrtPriceLimitX96", type: "uint160" }] }],
+    outputs: [{ type: "uint256" }] },
+  { name: "unwrapWETH9", type: "function", stateMutability: "payable", inputs: [{ name: "amountMinimum", type: "uint256" }, { name: "recipient", type: "address" }], outputs: [] },
+  { name: "multicall", type: "function", stateMutability: "payable", inputs: [{ name: "deadline", type: "uint256" }, { name: "data", type: "bytes[]" }], outputs: [{ type: "bytes[]" }] },
+];
+/** SwapRouter02's "the router itself" recipient (Constants.ADDRESS_THIS) — used before unwrapWETH9. */
+export const ROUTER02_SELF = "0x0000000000000000000000000000000000000002";
+export const NPM_ABI = [
+  { name: "balanceOf", type: "function", stateMutability: "view", inputs: [{ type: "address" }], outputs: [{ type: "uint256" }] },
+  { name: "tokenOfOwnerByIndex", type: "function", stateMutability: "view", inputs: [{ type: "address" }, { type: "uint256" }], outputs: [{ type: "uint256" }] },
+  { name: "positions", type: "function", stateMutability: "view", inputs: [{ type: "uint256" }],
+    outputs: [{ name: "nonce", type: "uint96" }, { name: "operator", type: "address" }, { name: "token0", type: "address" }, { name: "token1", type: "address" }, { name: "fee", type: "uint24" }, { name: "tickLower", type: "int24" }, { name: "tickUpper", type: "int24" }, { name: "liquidity", type: "uint128" }, { type: "uint256" }, { type: "uint256" }, { name: "tokensOwed0", type: "uint128" }, { name: "tokensOwed1", type: "uint128" }] },
+  { name: "createAndInitializePoolIfNecessary", type: "function", stateMutability: "payable", inputs: [{ type: "address" }, { type: "address" }, { type: "uint24" }, { type: "uint160" }], outputs: [{ type: "address" }] },
+  { name: "mint", type: "function", stateMutability: "payable",
+    inputs: [{ name: "params", type: "tuple", components: [{ name: "token0", type: "address" }, { name: "token1", type: "address" }, { name: "fee", type: "uint24" }, { name: "tickLower", type: "int24" }, { name: "tickUpper", type: "int24" }, { name: "amount0Desired", type: "uint256" }, { name: "amount1Desired", type: "uint256" }, { name: "amount0Min", type: "uint256" }, { name: "amount1Min", type: "uint256" }, { name: "recipient", type: "address" }, { name: "deadline", type: "uint256" }] }],
+    outputs: [{ type: "uint256" }, { type: "uint128" }, { type: "uint256" }, { type: "uint256" }] },
+  { name: "decreaseLiquidity", type: "function", stateMutability: "payable",
+    inputs: [{ name: "params", type: "tuple", components: [{ name: "tokenId", type: "uint256" }, { name: "liquidity", type: "uint128" }, { name: "amount0Min", type: "uint256" }, { name: "amount1Min", type: "uint256" }, { name: "deadline", type: "uint256" }] }],
+    outputs: [{ type: "uint256" }, { type: "uint256" }] },
+  { name: "collect", type: "function", stateMutability: "payable",
+    inputs: [{ name: "params", type: "tuple", components: [{ name: "tokenId", type: "uint256" }, { name: "recipient", type: "address" }, { name: "amount0Max", type: "uint128" }, { name: "amount1Max", type: "uint128" }] }],
+    outputs: [{ type: "uint256" }, { type: "uint256" }] },
+  { name: "burn", type: "function", stateMutability: "payable", inputs: [{ type: "uint256" }], outputs: [] },
+  { name: "refundETH", type: "function", stateMutability: "payable", inputs: [], outputs: [] },
+  { name: "unwrapWETH9", type: "function", stateMutability: "payable", inputs: [{ type: "uint256" }, { type: "address" }], outputs: [] },
+  { name: "sweepToken", type: "function", stateMutability: "payable", inputs: [{ type: "address" }, { type: "uint256" }, { type: "address" }], outputs: [] },
+  { name: "multicall", type: "function", stateMutability: "payable", inputs: [{ type: "bytes[]" }], outputs: [{ type: "bytes[]" }] },
+];
+// Tax / launch-guard probes of GembaTools tokens (Tax, Advanced, Rocket): a token answering any of these takes (or can
+// take) a cut on transfers → it may only go to Uniswap V2. A V3 pool rejects a taxed transfer and every sell would fail.
+const VIEW_U = (name, type = "uint256") => ({ name, type: "function", stateMutability: "view", inputs: [], outputs: [{ type }] });
+export const TAX_PROBE_ABI = [VIEW_U("taxFee"), VIEW_U("sellTax", "uint16"), VIEW_U("currentSellTaxBps"), VIEW_U("tradingOpenedAt")];

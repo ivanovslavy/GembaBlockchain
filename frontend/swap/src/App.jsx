@@ -34,21 +34,21 @@ export default function App() {
           {tab === "swap" && (
             <>
               <h1>Swap</h1>
-              <p className="sub">Trade tokens on GembaBlockchain via GembaSwap.</p>
+              <p className="sub">Trade tokens on GembaBlockchain — the best price of Uniswap V3 and V2, chosen automatically.</p>
               <SwapForm />
             </>
           )}
           {tab === "liquidity" && (
             <>
               <h1>Liquidity</h1>
-              <p className="sub">Add or remove GMB / token liquidity. Supports fee-on-transfer tokens.</p>
+              <p className="sub">Add or remove GMB / token liquidity on Uniswap V3 (a position NFT) or V2 (LP tokens) — your choice. Fee-on-transfer (tax) tokens go to V2 only.</p>
               <LiquidityForm />
             </>
           )}
           {tab === "lock" && (
             <>
               <h1>Lock LP</h1>
-              <p className="sub">Time-lock LP (or any ERC-20) tokens; withdraw after the unlock date.</p>
+              <p className="sub">Time-lock Uniswap V2 LP (or any ERC-20) tokens; withdraw after the unlock date. A Uniswap V3 position is an NFT and is not locked here.</p>
               <LockForm />
             </>
           )}

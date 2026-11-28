@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { useAccount, useChainId, useBalance, useReadContract, useWaitForTransactionReceipt } from "wagmi";
+import { useAccount, useChainId, useBalance, useReadContract, useReadContracts, useWaitForTransactionReceipt } from "wagmi";
 import { useWriteContract } from "../lib/write.js";
 import { readContracts } from "wagmi/actions";
-import { parseUnits, formatUnits, isAddress, getAddress } from "viem";
-import { DEX, NATIVE, ROUTER_ABI, ERC20_ABI, WGMB_ABI, wagmiConfig, DEFAULT_CHAIN_ID } from "../config/chains.js";
+import { parseUnits, formatUnits, isAddress, getAddress, encodeFunctionData } from "viem";
+import { DEX, NATIVE, ROUTER_ABI, ERC20_ABI, WGMB_ABI, wagmiConfig, DEFAULT_CHAIN_ID, V3_FEES, QUOTER_V2_ABI, SWAP_ROUTER02_ABI, ROUTER02_SELF } from "../config/chains.js";
+import { useIsTaxToken } from "../lib/tax.js";
 import ConnectButton from "./ConnectButton.jsx";
 import { approveAndWait, GAS_RESERVE } from "../lib/approve.js";
 
@@ -46,9 +47,29 @@ export default function SwapForm() {
     query: { enabled: !!address && amountIn > 0n && !samePair && !isWrapUnwrap, refetchInterval: 8000 },
   });
   const routerOut = amountsOut ? amountsOut[amountsOut.length - 1] : 0n;
-  const out = isWrapUnwrap ? amountIn : routerOut;
+
+  // Uniswap V3 (29.11.2026): every fee tier is quoted; the swap takes whichever of V2 / the best V3 pool gives MORE.
+  // A taxed token never goes to V3 (a V3 pool rejects a taxed transfer).
+  const v3 = dex.v3;
+  const v3In = tIn.isNative ? dex.wgmb : tIn.address, v3Out = tOut.isNative ? dex.wgmb : tOut.address;
+  const taxIn = useIsTaxToken(!tIn.isNative && tIn.address?.toLowerCase() !== wgmbLower ? tIn.address : undefined);
+  const taxOut = useIsTaxToken(!tOut.isNative && tOut.address?.toLowerCase() !== wgmbLower ? tOut.address : undefined);
+  const taxed = taxIn.isTax || taxOut.isTax;
+  const v3On = !!v3 && !!address && amountIn > 0n && !samePair && !isWrapUnwrap && !taxed && !taxIn.loading && !taxOut.loading;
+  const { data: v3Quotes } = useReadContracts({
+    contracts: v3On ? V3_FEES.map((fee) => ({ address: v3.quoterV2, abi: QUOTER_V2_ABI, functionName: "quoteExactInputSingle",
+      args: [{ tokenIn: getAddress(v3In), tokenOut: getAddress(v3Out), amountIn, fee, sqrtPriceLimitX96: 0n }] })) : [],
+    allowFailure: true,
+    query: { enabled: v3On, refetchInterval: 8000 },
+  });
+  let best = { out: 0n, fee: 0 };
+  if (v3On) (v3Quotes || []).forEach((r, i) => { if (r?.status === "success" && r.result[0] > best.out) best = { out: r.result[0], fee: V3_FEES[i] }; });
+  const v2Out = quoteErr ? 0n : routerOut;
+  const venue = isWrapUnwrap ? "wrap" : best.out > v2Out ? "v3" : v2Out > 0n ? "v2" : null;
+  const out = isWrapUnwrap ? amountIn : venue === "v3" ? best.out : v2Out;
   const slipBps = BigInt(Math.round(Number(slip || "0.5") * 100));
-  const minOut = isWrapUnwrap ? amountIn : routerOut - (routerOut * slipBps) / 10000n;
+  const minOut = isWrapUnwrap ? amountIn : out - (out * slipBps) / 10000n;
+  const spender = venue === "v3" ? v3.swapRouter02 : dex.router;
 
   // balances
   const { data: balNative, refetch: refetchNative } = useBalance({ address, query: { enabled: !!address && tIn.isNative } });
@@ -56,7 +77,7 @@ export default function SwapForm() {
   const balIn = tIn.isNative ? (balNative?.value ?? 0n) : (balErc ?? 0n);
 
   // allowance (erc20 in)
-  const { data: allowance, refetch: refetchAllow } = useReadContract({ address: tIn.isNative ? undefined : tIn.address, abi: ERC20_ABI, functionName: "allowance", args: [address, dex.router], query: { enabled: !!address && !tIn.isNative } });
+  const { data: allowance, refetch: refetchAllow } = useReadContract({ address: tIn.isNative ? undefined : tIn.address, abi: ERC20_ABI, functionName: "allowance", args: [address, spender], query: { enabled: !!address && !tIn.isNative } });
   const needApprove = !tIn.isNative && !isUnwrap && amountIn > 0n && (allowance ?? 0n) < amountIn;
 
   const { writeContractAsync, isPending } = useWriteContract();
@@ -85,7 +106,7 @@ export default function SwapForm() {
     setErr(""); setTxHash(null);
     try {
       setStep("approve");
-      await approveAndWait(writeContractAsync, { token: tIn.address, owner: address, spender: dex.router, amount: amountIn });
+      await approveAndWait(writeContractAsync, { token: tIn.address, owner: address, spender, amount: amountIn });
       await refetchAllow();
       setStep("swap");
       await doSwap();
@@ -104,11 +125,20 @@ export default function SwapForm() {
       let h;
       if (isWrap) h = await writeContractAsync({ address: dex.wgmb, abi: WGMB_ABI, functionName: "deposit", value: amountIn });
       else if (isUnwrap) h = await writeContractAsync({ address: dex.wgmb, abi: WGMB_ABI, functionName: "withdraw", args: [amountIn] });
+      else if (venue === "v3") {
+        // SwapRouter02: exactInputSingle (GMB in = msg.value, wrapped by the router); GMB out = to the router, then unwrapped
+        const single = (recipient) => encodeFunctionData({ abi: SWAP_ROUTER02_ABI, functionName: "exactInputSingle",
+          args: [{ tokenIn: getAddress(v3In), tokenOut: getAddress(v3Out), fee: best.fee, recipient, amountIn, amountOutMinimum: minOut, sqrtPriceLimitX96: 0n }] });
+        const calls = tOut.isNative
+          ? [single(ROUTER02_SELF), encodeFunctionData({ abi: SWAP_ROUTER02_ABI, functionName: "unwrapWETH9", args: [minOut, address] })]
+          : [single(address)];
+        h = await writeContractAsync({ address: v3.swapRouter02, abi: SWAP_ROUTER02_ABI, functionName: "multicall", args: [deadline, calls], value: tIn.isNative ? amountIn : 0n, pad: true });
+      }
       else if (tIn.isNative) h = await writeContractAsync({ address: dex.router, abi: ROUTER_ABI, functionName: "swapExactETHForTokens", args: [minOut, path, address, deadline], value: amountIn });
       else if (tOut.isNative) h = await writeContractAsync({ address: dex.router, abi: ROUTER_ABI, functionName: "swapExactTokensForETH", args: [amountIn, minOut, path, address, deadline] });
       else h = await writeContractAsync({ address: dex.router, abi: ROUTER_ABI, functionName: "swapExactTokensForTokens", args: [amountIn, minOut, path, address, deadline] });
       setTxHash(h); setAmount("");
-    } catch (e) { console.error(e); setErr(e?.code === "WRONG_NETWORK" ? e.message : "Swap failed — please try again or check your wallet."); }
+    } catch (e) { console.error(e); setErr(e?.code === "WRONG_NETWORK" ? e.message : e?.code === "SIM_REVERT" ? `The swap would fail on-chain (${e.message.slice(0, 120)}) — nothing was sent.` : "Swap failed — please try again or check your wallet."); }
   }
 
   const rate = out > 0n && amountIn > 0n ? (Number(formatUnits(out, tOut.decimals)) / Number(formatUnits(amountIn, tIn.decimals))) : 0;
@@ -146,9 +176,11 @@ export default function SwapForm() {
           <div className="r"><span>Min received</span><span>{fmt(minOut, tOut.decimals)} {tOut.symbol}</span></div>
           {!isWrapUnwrap && <div className="r"><span>Slippage</span><span className="slip"><input value={slip} onChange={(e) => setSlip(e.target.value.replace(/[^0-9.]/g, ""))} />%</span></div>}
           {isWrapUnwrap && <div className="r"><span>{isWrap ? "Wrap" : "Unwrap"}</span><span>1:1 · no fee</span></div>}
+          {!isWrapUnwrap && venue && <div className="r" data-testid="swap-route"><span>Route</span><span>{venue === "v3" ? `Uniswap V3 · ${best.fee / 10000}% pool` : "Uniswap V2"}</span></div>}
         </div>
       )}
 
+      {taxed && <div className="warn" data-testid="swap-taxed">This token takes a fee on transfers — it trades on Uniswap V2 only (a V3 pool cannot accept a taxed transfer).</div>}
       {showUnverified && <div className="warn">⚠ Unverified token — you imported this address yourself. GembaSwap does not vouch for it; trade at your own risk.</div>}
 
       {!isConnected ? <div style={{ marginTop: 14 }}><ConnectButton /></div>
@@ -156,7 +188,7 @@ export default function SwapForm() {
         : samePair ? <button className="btn" disabled>Select two different tokens</button>
         : insufficient ? <button className="btn" disabled>Insufficient {tIn.symbol}</button>
         : amountIn === 0n ? <button className="btn" disabled>Enter an amount</button>
-        : !isWrapUnwrap && (quoteErr || out === 0n) ? <button className="btn" disabled>No liquidity for this pair</button>
+        : !isWrapUnwrap && !venue ? <button className="btn" disabled>No liquidity for this pair</button>
         : step ? <button className="btn" disabled>{step === "approve" ? `Approving ${tIn.symbol}… (the swap follows)` : "Swap — confirm in wallet…"}</button>
         : needApprove ? <button className="btn" disabled={isPending || mining} onClick={doApproveAndSwap}>{`Approve ${tIn.symbol} & Swap`}</button>
         : <button className="btn" disabled={isPending || mining} onClick={doSwap}>{isPending ? "Confirm in wallet…" : mining ? "Processing…" : isWrap ? "Wrap" : isUnwrap ? "Unwrap" : "Swap"}</button>}

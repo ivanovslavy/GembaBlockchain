@@ -7,7 +7,7 @@
 //   3. sends with `chainId` pinned, so wagmi refuses the request if the wallet is still elsewhere.
 // If the switch is refused or fails nothing is sent and the form shows the readable message below.
 import { useConfig, useWriteContract as useWagmiWriteContract } from "wagmi";
-import { getAccount, switchChain } from "wagmi/actions";
+import { getAccount, getPublicClient, switchChain } from "wagmi/actions";
 import { DEFAULT_CHAIN_ID } from "../config/chains.js";
 
 const NAMES = { 821207: "GembaBlockchain Testnet", 821206: "Gemba", 1: "Ethereum", 11155111: "Sepolia", 56: "BNB Chain", 137: "Polygon" };
@@ -33,10 +33,25 @@ export async function ensureWalletChain(config, target) {
 export function useWriteContract(params) {
   const w = useWagmiWriteContract(params);
   const config = useConfig();
-  const writeContractAsync = async (req, opts) => {
+  // req.pad (Uniswap V3 calls): the transaction is SIMULATED first — if it would revert nothing is sent and the error
+  // says so (code SIM_REVERT) — and the gas limit is max(estimate × 2, 800 000): GembaBlockchain's estimates under-count
+  // V3's cold storage writes (first swaps / decreaseLiquidity ran out of gas at the plain estimate, 28.11.2026).
+  const writeContractAsync = async ({ pad, ...req }, opts) => {
     const chainId = req.chainId ?? DEFAULT_CHAIN_ID;
     await ensureWalletChain(config, chainId);
-    return opts ? w.writeContractAsync({ ...req, chainId }, opts) : w.writeContractAsync({ ...req, chainId });
+    let gas = req.gas;
+    if (pad) {
+      try {
+        const est = await getPublicClient(config, { chainId }).estimateContractGas({ ...req, account: getAccount(config).address });
+        gas = est * 2n > 800_000n ? est * 2n : 800_000n;
+      } catch (e) {
+        const x = new Error(e?.shortMessage || e?.message || "simulation failed");
+        x.shortMessage = x.message; x.code = "SIM_REVERT"; x.cause = e;
+        throw x;
+      }
+    }
+    const r = { ...req, chainId, ...(gas ? { gas } : {}) };
+    return opts ? w.writeContractAsync(r, opts) : w.writeContractAsync(r);
   };
   return { ...w, writeContractAsync };
 }

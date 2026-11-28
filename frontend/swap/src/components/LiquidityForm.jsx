@@ -8,6 +8,8 @@ import { parseUnits, formatUnits, isAddress, getAddress, zeroAddress } from "vie
 import { DEX, ROUTER_ABI, FACTORY_ABI, PAIR_ABI, ERC20_ABI, DEFAULT_CHAIN_ID } from "../config/chains.js";
 import ConnectButton from "./ConnectButton.jsx";
 import { approveAndWait, GAS_RESERVE } from "../lib/approve.js";
+import { useIsTaxToken } from "../lib/tax.js";
+import V3Liquidity from "./V3Liquidity.jsx";
 
 const fmt = (v, d, p = 6) => { try { return Number(formatUnits(v ?? 0n, d)).toLocaleString(undefined, { maximumFractionDigits: p }); } catch { return "0"; } };
 const parse = (a, d) => { try { return a ? parseUnits(a, d) : 0n; } catch { return 0n; } };
@@ -20,6 +22,7 @@ export default function LiquidityForm() {
   const wgmb = getAddress(dex.wgmb);
 
   const [mode, setMode] = useState("add"); // add | remove
+  const [venue, setVenue] = useState("v3"); // v3 | v2 — the user's choice (29.11.2026)
   const [tokenAddr, setTokenAddr] = useState("");
   const [fot, setFot] = useState(false);
   const [slip, setSlip] = useState("0.5");
@@ -34,6 +37,10 @@ export default function LiquidityForm() {
   const token = valid ? getAddress(tokenAddr) : undefined;
   const wrongChain = isConnected && chainId !== DEFAULT_CHAIN_ID;
   const slipBps = BigInt(Math.round(Number(slip || "0.5") * 100));
+  // a taxed token (GembaTools Tax / Advanced / Rocket, or ticked "fee-on-transfer") may only use V2
+  const tax = useIsTaxToken(token);
+  const forcedV2 = fot || tax.isTax;
+  const useV2 = forcedV2 || venue === "v2";
 
   const { data: meta, refetch: refetchMeta } = useReadContracts({
     contracts: valid ? [
@@ -152,12 +159,30 @@ export default function LiquidityForm() {
       </div>
 
       {valid && (
+        <div className="field">
+          <label>Pool type</label>
+          <div className="tabs">
+            <button type="button" data-testid="venue-v3" disabled={forcedV2 || tax.loading} className={`tab${!useV2 ? " on" : ""}`} style={forcedV2 ? { opacity: 0.45, cursor: "not-allowed" } : undefined} onClick={() => setVenue("v3")}>Uniswap V3</button>
+            <button type="button" data-testid="venue-v2" className={`tab${useV2 ? " on" : ""}`} onClick={() => setVenue("v2")}>Uniswap V2</button>
+          </div>
+          {forcedV2 && (
+            <div className="warn" data-testid="v3-blocked">
+              {sym} {tax.isTax ? "takes (or can take) a cut on transfers — a tax or a launch guard" : "is marked fee-on-transfer"}, so it can only go into a <b>Uniswap V2</b> pair. A V3 pool cannot accept a taxed transfer: the deposit or every later sell would fail.
+            </div>
+          )}
+        </div>
+      )}
+
+      {valid && useV2 && (
         <div className="meta" style={{ marginBottom: 12 }}>
           <div className="r"><span>Pool</span><span>{hasPair ? (pooled ? `${sym} / GMB` : "exists (empty)") : "will be created"}</span></div>
           {pooled && <div className="r"><span>Rate</span><span>1 {sym} ≈ {(Number(formatUnits(rGmb, 18)) / Number(formatUnits(rToken, dec) || 1)).toLocaleString(undefined, { maximumFractionDigits: 6 })} GMB</span></div>}
         </div>
       )}
 
+      {valid && !useV2 ? (
+        <V3Liquidity token={token} sym={sym} dec={dec} tokBal={tokBal} gmbBal={gmbBal?.value ?? 0n} mode={mode} onChanged={() => { refetchGmb(); refetchMeta(); }} />
+      ) : (<>
       {mode === "add" ? (
         <>
           <div className="tokrow">
@@ -183,8 +208,10 @@ export default function LiquidityForm() {
         </>
       )}
 
+      </>)}
+
       <label className="check"><input type="checkbox" checked={fot} onChange={(e) => setFot(e.target.checked)} /> Fee-on-transfer (tax) token</label>
-      {!fot && (
+      {!fot && useV2 && (
         <div className="meta"><div className="r"><span>Slippage</span><span className="slip"><input value={slip} onChange={(e) => setSlip(e.target.value.replace(/[^0-9.]/g, ""))} />%</span></div></div>
       )}
 
@@ -192,6 +219,7 @@ export default function LiquidityForm() {
 
       {!isConnected || wrongChain ? <div style={{ marginTop: 14 }}><ConnectButton /></div>
         : !valid ? <button className="btn" disabled>Enter a token address</button>
+        : !useV2 ? null
         : mode === "add" ? (
           amtTokenWei === 0n || amtGmbWei === 0n ? <button className="btn" disabled>Enter amounts</button>
           : step ? <button className="btn" disabled>{step === "approve" ? `Approving ${sym}… (adding follows)` : "Add liquidity — confirm in wallet…"}</button>
