@@ -80,6 +80,59 @@
 
 ---
 
+## Uniswap V3 (official bytecode) + GembaSwapRouter — added 2026-11-28
+
+Deployed by GembaTools (deployer `0xe95f…9014`) from the official npm bytecode (v3-core 1.0.1,
+v3-periphery 1.4.4, swap-router-contracts 1.3.1). `POOL_INIT_CODE_HASH`
+`0xe34f199b19b2b4f47f68442619d555527d244f78a3297ea89325f843f87b8b54` = the official one, so every
+Uniswap SDK/library works unchanged. All 8 verified on GembaScan. Owner of the factory and of
+GembaSwapRouter: `0xB0Bf76b7BE2DA59DF1332754701b74b3f4e73225`. Record:
+`GembaTools/scripts/deployed-uniswap-v3-gembatestnet.json`.
+
+| Contract | Address |
+|---|---|
+| `UniswapV3Factory` (fee tiers 0.01 / 0.05 / 0.3 / 1 %) | `0x6B10501aAe5decA1EaC80BA2e0028cEcdeA217B6` |
+| `NonfungiblePositionManager` | `0x90EfBf15F047b2652715D6D3d3fb17111382C8B7` |
+| `SwapRouter02` | `0x40BC6E83abA6Cc3548FE68932F4c09016257C32C` |
+| `QuoterV2` | `0x8af7146e7BE7Fa53faaF70235D409417e5A686A5` |
+| `TickLens` | `0xC71d6eEFAD767457126b1fE147ee4881FE9C19C4` |
+| `NonfungibleTokenPositionDescriptor` ("GMB") | `0xb1519B038F0D49f88251cc42B49c701Df44E892B` |
+| `NFTDescriptor` (library) | `0xdA339772dC5Ae5C178875f62a927082816170B74` |
+| `GembaSwapRouter` (GembaTools V3 router, 0.3 % platform fee, also wraps/unwraps GMB) | `0x316ECf454fC85875B070D1c63d03F40D0946fc74` |
+
+> ⚠️ **Gas:** public estimates are too low for V3 (first swap in a pool, `decreaseLiquidity` ran out of
+> gas on the bare estimate) → use `gas = max(estimate × 2, 800 000)`. The chain charges at least half
+> of the gas limit.
+>
+> ⚠️ SwapRouter02's V2 functions do **not** find GembaSwap V2 pairs (different pair init-code hash) —
+> V2 goes through GembaSwap's own V2 router only.
+>
+> ⚠️ **Fee-on-transfer / taxed tokens cannot live in a V3 pool** (the pool's balance check reverts).
+> Both dApps keep them on V2.
+>
+> ⚠️ A V3 mint paid in native GMB **must end with `refundETH()`** in the same multicall: the unused GMB
+> otherwise stays in the NonfungiblePositionManager and anyone can take it (fixed in gembatools.io
+> 2026-11-29; the live NPM held 0 GMB, nothing was lost).
+
+### swap.gembachain.io (`frontend/swap`) — 2026-11-29
+
+- **Every write is pinned to GembaBlockchain** (`src/lib/write.js`, `d26f515`): the wallet is asked which
+  chain it is on, asked to switch, and the tx is sent with `chainId`; on refusal nothing is sent. Before
+  this, a wallet whose site connection was on Sepolia sent `deposit()` to the WGMB address on Sepolia.
+- **One-click approve + swap / add / remove liquidity, MAX buttons** (`f57a7df`). MAX on GMB keeps
+  0.01 GMB for gas; balances reload after every mined tx.
+- **Uniswap V3** (`087726d`): Swap quotes every V3 fee tier (QuoterV2) against V2 and takes the better
+  output; V3 swaps go straight through SwapRouter02 (no platform fee). Liquidity has "Pool type: V3
+  (default) | V2"; V3 = full-range NFT position (0.05 / 0.3 / 1 %), a new pool is created in the same
+  tx, Remove lists the wallet's positions (25 / 50 / 100 %, 100 % also burns the NFT). Lock LP = V2 LP only.
+- **Protections:** GembaTools Tax / Advanced / Rocket tokens (detected by their getters) and the
+  "fee-on-transfer" box lock V3; every V3 tx is **simulated first** and not sent if it would revert;
+  every mint ends with `refundETH`.
+- Browser e2e: `frontend/swap/e2e/run.sh` (anvil fork, injected test wallet that starts on Sepolia) —
+  2/2, with canaries (no `refundETH` → 271 wei left; no simulation → the foreign FoT tx is sent).
+
+---
+
 ## System faucet & test stablecoins
 
 | Contract | Address |
@@ -119,3 +172,8 @@
 - Gas limit **100,000,000**; `x/feesplit` 60/40 (60% validators, 40% faucet module acct).
 - Mainnet (gemba-1 / EVM 821206) is **not deployed yet** — at genesis ALL of the above (especially
   the DEX) must be redeployed & verified. See the mainnet tab on addresses.gembachain.io.
+- **Sepolia `0x4A74DB9c…e8d8` (WGMB's address, empty on Sepolia) now forwards to e298.** 2.1 SepoliaETH sent
+  there from wrong-network wallets was recovered 2026-11-29: `SepoliaWgmbForwarder` deployed from the founder
+  at Sepolia nonce 109 (tx `0x772adafa…ce57`, Etherscan-verified); every future payment goes to
+  `0x8eB8Bf106EbC9834a2586D04F73866C7436Ce298`. Code in GembaTools `contracts/recovery/`. The founder is now
+  at Sepolia nonce 110 — no other Gemba CREATE address at nonce ≤ 109 can be recovered there this way.
