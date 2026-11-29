@@ -12,3 +12,6 @@ Addresses, numbers and the mechanism: [`docs/testnet-deployments.md`](../../docs
 - `systemd/gemba-peg-keeper.service` — on .162: `/opt/gemba-peg-keeper`, user `gembapeg`, `.env` (600) holds
   `KEEPER_PK` + `PEG`. The key was generated ON the server and never left it.
 - `abi/GembaPeg.json` — ABI + bytecode built from `contracts/src/peg/GembaPeg.sol` (solc 0.8.24, cancun, 200 runs).
+- `src/mailer.js` — alert mail: from `GembaChain Peg Keeper <testnet@gembachain.io>` via `mail.gembamail.com:587` to
+  `alerts@gembamail.com` (same relay/sender as the other listeners on .162). Mail after 3 failing cycles in a row, a
+  reminder at most every 60 min while it lasts, one "recovered" mail. SMTP_* / MAIL_* are in the service `.env` only.

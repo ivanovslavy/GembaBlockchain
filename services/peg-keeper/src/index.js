@@ -9,6 +9,7 @@ import path from "node:path";
 import { ethers } from "ethers";
 import { connect } from "./lib.js";
 import { cycle, CFG } from "./keeper.js";
+import { alertOnReport, verifyMail } from "./mailer.js";
 
 const once = process.argv.includes("--once");
 const interval = Number(process.env.INTERVAL_SEC || 60) * 1000;
@@ -22,6 +23,7 @@ for (const s of ["SIGINT", "SIGTERM"]) process.on(s, () => { stop = true; });
 async function main() {
   console.log(`peg keeper start · peg ${process.env.PEG} · every ${interval / 1000}s · cfg ${JSON.stringify(CFG)}`);
   let fails = 0;
+  try { console.log(`alerts: ${await verifyMail()} · to ${process.env.MAIL_TO || "alerts@gembamail.com"}`); } catch (e) { console.error(`🔴 alerts: SMTP check failed: ${e.message}`); }
   while (!stop) {
     let report;
     try {
@@ -37,6 +39,7 @@ async function main() {
     }
     report.consecutiveFailingCycles = fails;
     try { fs.mkdirSync(dataDir, { recursive: true }); fs.writeFileSync(path.join(dataDir, "status.json"), JSON.stringify(report, null, 2)); } catch (e) { console.error(`status write: ${e.message}`); }
+    await alertOnReport(report);
     if (fails && fails % 10 === 0) console.error(`🔴🔴 ${fails} cycles in a row had errors: ${report.errors.join(" | ")}`);
     if (once) { console.log(JSON.stringify(report, null, 2)); process.exit(report.errors.length ? 1 : 0); }
     for (let t = 0; t < interval && !stop; t += 1000) await sleep(1000);
