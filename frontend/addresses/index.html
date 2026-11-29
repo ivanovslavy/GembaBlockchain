@@ -99,6 +99,21 @@
             ["LiquidityLocker", "0xa2bf89D6FDAA3d72310DD82A9da40032abd398c6", "LP lock"],
             ["DemoToken (DEMO)", "0xDA9dFb87f77ED2176C00339da0cEae2Ac6E5e722", "example dev token"],
           ] },
+          { title: "Uniswap V3 (official bytecode, added 2026-11-28)", rows: [
+            ["UniswapV3Factory", "0x6B10501aAe5decA1EaC80BA2e0028cEcdeA217B6", "official Uniswap V3 factory · fee tiers 0.01 / 0.05 / 0.3 / 1 % · POOL_INIT_CODE_HASH 0xe34f…8b54 (official — every Uniswap SDK works)"],
+            ["NonfungiblePositionManager", "0x90EfBf15F047b2652715D6D3d3fb17111382C8B7", "V3 liquidity positions (NFT) · a mint paid in GMB must end with refundETH() in the same multicall"],
+            ["SwapRouter02", "0x40BC6E83abA6Cc3548FE68932F4c09016257C32C", "official V3 swap router (its V2 functions do not see GembaSwap V2 pairs)"],
+            ["QuoterV2", "0x8af7146e7BE7Fa53faaF70235D409417e5A686A5", "off-chain price quotes"],
+            ["TickLens", "0xC71d6eEFAD767457126b1fE147ee4881FE9C19C4", "pool tick data"],
+            ["NonfungibleTokenPositionDescriptor", "0xb1519B038F0D49f88251cc42B49c701Df44E892B", "position NFT metadata (native label GMB)"],
+            ["NFTDescriptor", "0xdA339772dC5Ae5C178875f62a927082816170B74", "library"],
+            ["GembaSwapRouter (GembaTools V3 router)", "0x316ECf454fC85875B070D1c63d03F40D0946fc74", "V3 swaps for gembatools.io · 0.3 % platform fee · GMB ⇄ WGMB wrap/unwrap"],
+          ] },
+          { title: "Uniswap V3 — notes for developers", rows: [
+            ["Gas", "", "public estimates are too low for V3 — use gas = max(estimate × 2, 800,000); the chain charges at least half of the gas limit"],
+            ["Taxed / fee-on-transfer tokens", "", "cannot live in a V3 pool (the pool's balance check reverts) — use GembaSwap V2 for them"],
+            ["Wrong network", "", "pin every write to chainId 821207: a wallet left on another network sends to the same address there (Sepolia 0x4A74…e8d8 is WGMB's address; it now forwards to the project)"],
+          ] },
           { title: "Application contracts", rows: [
             ["GembaTicketing", "0xDe541f5E11af36cAE643D04F2e49fA54Cf14B6ce", "ERC-1155 event tickets"],
             ["GembaPerks", "0x0c4ab65FC5A295995A0ef50714aA4e2f33b6ada6", "employee perks & bonuses"],
