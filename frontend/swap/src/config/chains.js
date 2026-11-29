@@ -44,6 +44,13 @@ export const DEX = {
     factory: "0x15752A99d2e06d001F5d228AA158EbD687276DB4",
     wgmb: "0x4A74DB9c9cE285960d01B53a626945DDd100e8d8",
     locker: "0xa2bf89D6FDAA3d72310DD82A9da40032abd398c6",
+    // Built-in tokens: the faucet's test stablecoins, held at the peg since 29.11.2026 by GembaPeg + the peg keeper on
+    // .162 (1 GMB = 1 EURC = 1 EUR, 1 USDT = 1 USDC = 1 USD, EUR/USD live from GembaPay; services/peg-keeper).
+    tokens: [
+      { address: "0xF61647866ad7be8137230Ad688092D2f3F4A1666", symbol: "USDT", name: "Tether USD (Test)", decimals: 6 },
+      { address: "0xc9af98AD8ae78086620821F9Ceb05842Dd7950CF", symbol: "USDC", name: "USD Coin (Test)", decimals: 6 },
+      { address: "0x7Ff43282d7939418a3f0A308E2d48Dd93536044e", symbol: "EURC", name: "Euro Coin (Test)", decimals: 6 },
+    ],
     // Official Uniswap V3 (deployed 28.11.2026, GembaTools scripts/deployed-uniswap-v3-gembatestnet.json). Swaps go
     // straight through SwapRouter02's V3 functions — no platform fee, like GembaSwap's V2 router.
     v3: {

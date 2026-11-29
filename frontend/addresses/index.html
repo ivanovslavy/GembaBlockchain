@@ -109,6 +109,16 @@
             ["NFTDescriptor", "0xdA339772dC5Ae5C178875f62a927082816170B74", "library"],
             ["GembaSwapRouter (GembaTools V3 router)", "0x316ECf454fC85875B070D1c63d03F40D0946fc74", "V3 swaps for gembatools.io · 0.3 % platform fee · GMB ⇄ WGMB wrap/unwrap"],
           ] },
+          { title: "Pegged test stablecoins — GembaPeg + Uniswap V3 pools (added 2026-11-29)", rows: [
+            ["GembaPeg (testnet peg desk)", "0x0e9b919A65ae21ef9b60b1e9C16b1ba2CEB9206F", "swaps at the peg: 1 GMB = 1 EURC = €1 · 1 USDT = 1 USDC = $1 · EUR/USD pushed from GembaPay's live rates (cross-checked with Chainlink) · fee 0.1 % · TESTNET ONLY — valueless test tokens"],
+            ["Peg keeper", "0xd4dF2a2eeC9eEbEE260d1C65F0A223353DbED627", "service on the project server: every 60 s pushes the rate and arbitrages any pool more than 0.25 % off the peg back to it"],
+            ["GMB/EURC pool (0.05 %)", "0x2eAa2bFe9adE26Ca4D4d74bc9d29478d63da36Ae", "1 GMB = 1 EURC · 333,333 GMB full range"],
+            ["GMB/USDC pool (0.05 %)", "0xB9d82674BE3db7D16ff035e29072c07f39817bee", "1 GMB = EUR/USD USDC · 333,333 GMB full range"],
+            ["GMB/USDT pool (0.05 %)", "0xC47Fae1e51Eb9f563DeFE50A04110fC6AFA1a9AD", "1 GMB = EUR/USD USDT · 333,333 GMB full range"],
+            ["USDT/USDC pool (0.01 %)", "0x3C111826B9Bba1beAEaef4e3efFfb4e97E57EF77", "1 : 1 · €333,333 per side"],
+            ["EURC/USDC pool (0.05 %)", "0xFD806FC736A0c0d1816b7EbBE2769A81dce19e8E", "1 EURC = EUR/USD USDC · €333,333 per side"],
+            ["EURC/USDT pool (0.05 %)", "0x96F41ABe8ede09Ad1B8DD87EaD4ea49F7DDEe72E", "1 EURC = EUR/USD USDT · €333,333 per side"],
+          ] },
           { title: "Uniswap V3 — notes for developers", rows: [
             ["Gas", "", "public estimates are too low for V3 — use gas = max(estimate × 2, 800,000); the chain charges at least half of the gas limit"],
             ["Taxed / fee-on-transfer tokens", "", "cannot live in a V3 pool (the pool's balance check reverts) — use GembaSwap V2 for them"],

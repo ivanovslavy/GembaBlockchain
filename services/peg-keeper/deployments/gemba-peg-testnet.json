@@ -1,0 +1,123 @@
+{
+  "network": "gemba-testnet-1",
+  "chainId": 821207,
+  "pools": {
+    "GMB/EURC-500": {
+      "pool": "0x2eAa2bFe9adE26Ca4D4d74bc9d29478d63da36Ae",
+      "fee": 500,
+      "token0": "0x4A74DB9c9cE285960d01B53a626945DDd100e8d8",
+      "token1": "0x7Ff43282d7939418a3f0A308E2d48Dd93536044e",
+      "tokenId": "4",
+      "amount0": "333332999999999999497940",
+      "amount1": "333333000000",
+      "owner": "0x5578c75F22dE0bf1caA4BdD46BA28406C696a5dC"
+    },
+    "GMB/USDC-500": {
+      "pool": "0xB9d82674BE3db7D16ff035e29072c07f39817bee",
+      "fee": 500,
+      "token0": "0x4A74DB9c9cE285960d01B53a626945DDd100e8d8",
+      "token1": "0xc9af98AD8ae78086620821F9Ceb05842Dd7950CF",
+      "tokenId": "5",
+      "amount0": "333332999999999999125724",
+      "amount1": "364696936543",
+      "owner": "0x5578c75F22dE0bf1caA4BdD46BA28406C696a5dC"
+    },
+    "GMB/USDT-500": {
+      "pool": "0xC47Fae1e51Eb9f563DeFE50A04110fC6AFA1a9AD",
+      "fee": 500,
+      "token0": "0x4A74DB9c9cE285960d01B53a626945DDd100e8d8",
+      "token1": "0xF61647866ad7be8137230Ad688092D2f3F4A1666",
+      "tokenId": "6",
+      "amount0": "333332999999999999125724",
+      "amount1": "364696936543",
+      "owner": "0x5578c75F22dE0bf1caA4BdD46BA28406C696a5dC"
+    },
+    "USDT/USDC-100": {
+      "pool": "0x3C111826B9Bba1beAEaef4e3efFfb4e97E57EF77",
+      "fee": 100,
+      "token0": "0xc9af98AD8ae78086620821F9Ceb05842Dd7950CF",
+      "token1": "0xF61647866ad7be8137230Ad688092D2f3F4A1666",
+      "tokenId": "7",
+      "amount0": "364696936543",
+      "amount1": "364696936543",
+      "owner": "0x5578c75F22dE0bf1caA4BdD46BA28406C696a5dC"
+    },
+    "EURC/USDC-500": {
+      "pool": "0xFD806FC736A0c0d1816b7EbBE2769A81dce19e8E",
+      "fee": 500,
+      "token0": "0x7Ff43282d7939418a3f0A308E2d48Dd93536044e",
+      "token1": "0xc9af98AD8ae78086620821F9Ceb05842Dd7950CF",
+      "tokenId": "8",
+      "amount0": "333333000000",
+      "amount1": "364696936542",
+      "owner": "0x5578c75F22dE0bf1caA4BdD46BA28406C696a5dC"
+    },
+    "EURC/USDT-500": {
+      "pool": "0x96F41ABe8ede09Ad1B8DD87EaD4ea49F7DDEe72E",
+      "fee": 500,
+      "token0": "0x7Ff43282d7939418a3f0A308E2d48Dd93536044e",
+      "token1": "0xF61647866ad7be8137230Ad688092D2f3F4A1666",
+      "tokenId": "9",
+      "amount0": "333333000000",
+      "amount1": "364696936542",
+      "owner": "0x5578c75F22dE0bf1caA4BdD46BA28406C696a5dC"
+    }
+  },
+  "txs": {
+    "deployPeg": "0x2b8b0bde29dbdf001a9b4008284dad7661d4cf26521248214c5babf962d0f005",
+    "setMinterUSDT": "0xaad72ddd527ac4e49bc08c4f2ba326313954930823b59fe155955b730c426411",
+    "setMinterUSDC": "0xc1bcfacb468329e91f28306b1d0b4af0e4ef185865f174485d3300e43f1615af",
+    "setMinterEURC": "0x2f16135e8229dcd8728810d4093e46adbb6aa0072f922276449411ddf209b8e2",
+    "fundPeg": "0x77ed9ee908cf38059c8218b052386299e22f911abfc7a32c1a01e7419a95578c",
+    "mintEURC-GMB/EURC-500": "0x7a261c34a5346306f99a7d72252eb81c95b25c91429cf494c8092369ee485e06",
+    "approveEURC-GMB/EURC-500": "0x5ab35c0579dae30a1c673fe7ebf08f0f689c38e6895ce3bca0f42bb92fe0ac1d",
+    "pool-GMB/EURC-500": "0x328b5e48f383a8d7b610579906731a43b8cd87b5168dca96ae5d41091d4292a0",
+    "mintUSDC-GMB/USDC-500": "0x682a9bcc01578671b003a02339bdf2bb4dd4eaa860185f5f87413daa88326903",
+    "approveUSDC-GMB/USDC-500": "0xa3c88d8f1e5d339a35b00d0c4f34098c0d2cb0f49e2c644d84cef424f722c6b3",
+    "pool-GMB/USDC-500": "0x3b497b2f95cd851559890aa14d0379fc11f6862bac68542bfdb4528adb82dab6",
+    "mintUSDT-GMB/USDT-500": "0x76f7df207455b2efdd5e737822b125b6812328ac0365a70b751b9bc1c18a22bd",
+    "approveUSDT-GMB/USDT-500": "0x60103b4af7b74b79ad0e231d08263fb33908dc45df5aa0fa3f14b184b1e842a6",
+    "pool-GMB/USDT-500": "0x48345f65ef619fdcf6af2e3f019604c0456f07af72ef6643f8a6c97770d895b4",
+    "mintUSDC-USDT/USDC-100": "0x739ecf45bc7ec5e0b0fb3c0a040c15adaa05f635a16d8bfd6d53bc4b0ba9055b",
+    "approveUSDC-USDT/USDC-100": "0xcea9961e019c35b593af9a1318ac3169776f1f19fd24e865bc09073030baad3f",
+    "mintUSDT-USDT/USDC-100": "0x4dc587ea1bc055bf0099c554f4ce8c3e2c621aaee4ce018b6e6520a4fad0f760",
+    "approveUSDT-USDT/USDC-100": "0x39f835fd47244f8d5d3757c8d67636e24ad9975d283ce16e9b5c094a351021b5",
+    "pool-USDT/USDC-100": "0x690560c94b013a0ac669aa4c38d662b2c65ae121262762ffe8c67f9aaad34529",
+    "mintEURC-EURC/USDC-500": "0x9ed7936c090ce1feb018ab115fda3c779c145fb35f97c1cbd8c8f27ce5dfca9c",
+    "approveEURC-EURC/USDC-500": "0x1f5d6388e51b36b94e836bade3f4a18d8d4b19990b776a74600ce078ff95f083",
+    "mintUSDC-EURC/USDC-500": "0x3547c87f9d6c877a795b8e5563d82fb1028af550ced59853926b6f4862e500e3",
+    "approveUSDC-EURC/USDC-500": "0xa630172798a98079636eb58e2be236f623657f41ea1e1c69d618025a18ed3fe5",
+    "pool-EURC/USDC-500": "0xbbdf3ea9acb28f21e1b0173b1dce36a82caeb1533b29d9fea2f5c3e6fd0e8d7d",
+    "mintEURC-EURC/USDT-500": "0x46fba3df86c3bc44abdf83af16ecc474c50a27c125606dd36723bb221c4f2235",
+    "approveEURC-EURC/USDT-500": "0xa805131c4ad2bb032aa2b6c2be6325e383e0836d427b02615fbf7b0d01d4b639",
+    "mintUSDT-EURC/USDT-500": "0x4821f86b945bfb1668f284d670e68dfb7a8c7b56180f25dd3396f224be33e624",
+    "approveUSDT-EURC/USDT-500": "0x7f59b2e1ea28fad8936d1041048f40251271eb539cc8155fd576a34151e77316",
+    "pool-EURC/USDT-500": "0x7e4da9cbec9ed49315986a5e43d3392ddb23ae7709fadb8e9924dfcb983e7181",
+    "keeperGas": "0x963cf4d91c1d636cac4a6165cec32b5bdfd852af31ff774c5559c52b1aadba44",
+    "wrapKeeperWgmb": "0x54e44a85928a9ac5592c512f63c65b8f2b1b1fd0d636d3d35946efc427519be9",
+    "keeperWgmb": "0x2b3c34c4a5483c7f9f743f38e42f0fa346ed03448938a7bd86c1b05b456508ed",
+    "keeperUSDT": "0x0118b5c259e412d1447b65572adb9e90840753a47297544b266f82c612b0e323",
+    "keeperUSDC": "0x1800ff3ba60606e9cff06b46f8ff38be9cdd8c48383031ecc46a5846d4209694",
+    "keeperEURC": "0x881333253b8e975e5a032776ebab25adf18385038f4d1cdba6f4003e3a6ed1ad"
+  },
+  "peg": "0x0e9b919A65ae21ef9b60b1e9C16b1ba2CEB9206F",
+  "keeper": "0xd4dF2a2eeC9eEbEE260d1C65F0A223353DbED627",
+  "initialRateE8": "109409190",
+  "feeBps": 10,
+  "compiler": {
+    "solc": "0.8.24+commit.e11b9ed9",
+    "evm": "cancun",
+    "optimizerRuns": 200,
+    "source": "contracts/src/peg/GembaPeg.sol:GembaPeg",
+    "args": [
+      "0x5578c75F22dE0bf1caA4BdD46BA28406C696a5dC",
+      "0xd4dF2a2eeC9eEbEE260d1C65F0A223353DbED627",
+      "0xF61647866ad7be8137230Ad688092D2f3F4A1666",
+      "0xc9af98AD8ae78086620821F9Ceb05842Dd7950CF",
+      "0x7Ff43282d7939418a3f0A308E2d48Dd93536044e",
+      "109409190",
+      "10"
+    ]
+  },
+  "finishedAt": "2026-11-29T03:31:03.289Z"
+}

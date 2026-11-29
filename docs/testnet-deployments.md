@@ -133,6 +133,36 @@ GembaSwapRouter: `0xB0Bf76b7BE2DA59DF1332754701b74b3f4e73225`. Record:
 
 ---
 
+## Pegged test stablecoins — GembaPeg + V3 pools + peg keeper (2026-11-29)
+
+🔴 **TESTNET ONLY** (valueless test tokens; a GMB redeemable at €1 is a MiCA question on mainnet — not in any mainnet script).
+Like real stablecoins, the peg holds by redemption + arbitrage: anyone can always swap at the peg in **GembaPeg**,
+and the **peg keeper** (`services/peg-keeper`, systemd `gemba-peg-keeper` on .162) arbitrages the pools back.
+
+| | Address |
+|---|---|
+| `GembaPeg` (`contracts/src/peg/GembaPeg.sol`, solc 0.8.24 cancun, verified) | `0x0e9b919A65ae21ef9b60b1e9C16b1ba2CEB9206F` |
+| Peg keeper (key only in `/opt/gemba-peg-keeper/.env` on .162) | `0xd4dF2a2eeC9eEbEE260d1C65F0A223353DbED627` |
+| GMB/EURC 0.05 % | `0x2eAa2bFe9adE26Ca4D4d74bc9d29478d63da36Ae` |
+| GMB/USDC 0.05 % | `0xB9d82674BE3db7D16ff035e29072c07f39817bee` |
+| GMB/USDT 0.05 % | `0xC47Fae1e51Eb9f563DeFE50A04110fC6AFA1a9AD` |
+| USDT/USDC 0.01 % | `0x3C111826B9Bba1beAEaef4e3efFfb4e97E57EF77` |
+| EURC/USDC 0.05 % | `0xFD806FC736A0c0d1816b7EbBE2769A81dce19e8E` |
+| EURC/USDT 0.05 % | `0x96F41ABe8ede09Ad1B8DD87EaD4ea49F7DDEe72E` |
+
+- Peg: 1 GMB = 1 EURC = €1 · 1 USDT = 1 USDC = $1 · EUR/USD from `https://api.gembapay.com/api/customer/rates`,
+  pushed when it moves ≥ 0.1 % or every 30 min; refused if GembaPay and Chainlink differ > 1 %; the contract caps a
+  keeper update at 2 % and stops EUR⇄USD swaps when the rate is older than 1 h. Fee 0.1 %.
+- Liquidity (founder, full range, position NFTs #4–#9 owned by the founder): 333,333 GMB in each GMB pool, €333,333 per
+  side in the stable pools. GembaPeg reserve 300,000 GMB; it mints USDT/USDC/EURC (setMinter). Keeper stock: 50,000 of
+  each asset + 1,000 GMB gas. Record: `services/peg-keeper/deployments/gemba-peg-testnet.json`.
+- Keeper: every 60 s; pool > 0.25 % off → one `exactInputSingle` with `sqrtPriceLimitX96` = the peg price (stops
+  exactly there), then refills its stock at GembaPeg. Status: `/opt/gemba-peg-keeper/data/status.json`, logs `journalctl -u gemba-peg-keeper`.
+- Tests: `forge test --match-path test/peg/GembaPeg.t.sol` (12, incl. fuzz), fork rehearsal (whale −20…+36 % → 0 bps
+  in one cycle, heartbeat, wrong-rate guard), browser e2e `frontend/swap/e2e/peg.spec.js` + GembaTools-app spec 11.
+
+---
+
 ## System faucet & test stablecoins
 
 | Contract | Address |

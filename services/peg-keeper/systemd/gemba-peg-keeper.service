@@ -1,0 +1,26 @@
+# GembaBlockchain TESTNET peg keeper (services/peg-keeper) — runs non-stop on .162.
+# Install: code in /opt/gemba-peg-keeper (owned by gembapeg), .env there (mode 600: KEEPER_PK, PEG), then
+#   sudo cp systemd/gemba-peg-keeper.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now gemba-peg-keeper
+[Unit]
+Description=GembaBlockchain testnet peg keeper (GembaPay EUR/USD -> GembaPeg, V3 pools held at the peg)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=gembapeg
+Group=gembapeg
+WorkingDirectory=/opt/gemba-peg-keeper
+EnvironmentFile=/opt/gemba-peg-keeper/.env
+Environment=DATA_DIR=/opt/gemba-peg-keeper/data
+ExecStart=/usr/bin/node src/index.js
+Restart=always
+RestartSec=15
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/gemba-peg-keeper/data
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

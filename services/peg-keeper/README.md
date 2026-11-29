@@ -1,0 +1,14 @@
+# peg-keeper — GembaBlockchain TESTNET stablecoin peg (29.11.2026)
+
+🔴 **TESTNET ONLY.** Holds 1 GMB = 1 EURC = €1 and 1 USDT = 1 USDC = $1 on gemba-testnet-1, EUR/USD live from GembaPay.
+Addresses, numbers and the mechanism: [`docs/testnet-deployments.md`](../../docs/testnet-deployments.md) → "Pegged test stablecoins".
+
+- `src/index.js` — the service loop (every `INTERVAL_SEC`, default 60); `--once` = one cycle + JSON report.
+- `src/keeper.js` — one cycle: rate (GembaPay → GembaPeg, Chainlink guard) · pools back to the peg · stock refill.
+- `src/lib.js` — addresses, ABIs, pool math, rate sources.
+- `scripts/setup-testnet.js` — one-time setup (deploy GembaPeg, minters, reserve, six pools, keeper stock). Idempotent;
+  run from the laptop with the founder key file (`KEY_FILE`), or on an anvil fork with `IMPERSONATE=1 ALLOW_FORK=1`.
+  On the laptop use `NODE_OPTIONS=--dns-result-order=ipv4first` (node timed out on IPv6 to rpc*.gembascan.io).
+- `systemd/gemba-peg-keeper.service` — on .162: `/opt/gemba-peg-keeper`, user `gembapeg`, `.env` (600) holds
+  `KEEPER_PK` + `PEG`. The key was generated ON the server and never left it.
+- `abi/GembaPeg.json` — ABI + bytecode built from `contracts/src/peg/GembaPeg.sol` (solc 0.8.24, cancun, 200 runs).

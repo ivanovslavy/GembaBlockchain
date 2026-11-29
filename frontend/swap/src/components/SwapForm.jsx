@@ -17,7 +17,8 @@ export default function SwapForm() {
   const dex = DEX[chainId] || DEX[DEFAULT_CHAIN_ID];
   const wgmbToken = { address: dex.wgmb, symbol: "WGMB", name: "Wrapped GMB", decimals: 18 };
 
-  const [tokens, setTokens] = useState([NATIVE, wgmbToken]);
+  const builtIn = dex.tokens || [];
+  const [tokens, setTokens] = useState([NATIVE, wgmbToken, ...builtIn]);
   const [tIn, setTIn] = useState(NATIVE);
   const [tOut, setTOut] = useState(wgmbToken);
   const [amount, setAmount] = useState("");
@@ -145,9 +146,9 @@ export default function SwapForm() {
   const insufficient = amountIn > balIn;
   const wrongChain = isConnected && chainId !== DEFAULT_CHAIN_ID;
 
-  // T-1: flag tokens the user imported themselves. Built-in = native GMB or the canonical WGMB; anything else
+  // T-1: flag tokens the user imported themselves. Built-in = native GMB, the canonical WGMB and dex.tokens; anything else
   // was pasted in by address with no allowlist behind it, so warn before the user trades/approves it.
-  const isUnverified = (t) => !t.isNative && t.address?.toLowerCase() !== wgmbLower;
+  const isUnverified = (t) => !t.isNative && t.address?.toLowerCase() !== wgmbLower && !builtIn.some((b) => b.address.toLowerCase() === t.address?.toLowerCase());
   const showUnverified = isUnverified(tIn) || isUnverified(tOut);
 
   return (

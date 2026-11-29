@@ -1,0 +1,16 @@
+{
+  "name": "gemba-peg-keeper",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "description": "GembaBlockchain TESTNET peg keeper: EUR/USD from GembaPay → GembaPeg, Uniswap V3 pools held at 1 GMB = 1 EURC = 1 EUR, 1 USDT = 1 USDC = 1 USD",
+  "scripts": {
+    "start": "node src/index.js",
+    "once": "node src/index.js --once",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "ethers": "^6.13.0"
+  }
+}
