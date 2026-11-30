@@ -52,7 +52,7 @@ wallet per 24h, claimed directly from the wallet. **Paused**, no minter rights, 
 | gembachain.io (`#faucet`, via `faucet-api`) | **V2** `0xbeE3…2d7C` (GMB + 3 stablecoins) |
 | GembaWin (`win.gembait.com/{lang}/faucet`, only on the Gemba testnet) | links out to **gembachain.io/#faucet** in a new tab (30.11). The site itself is currently offline (HTTP 410). |
 | GembaEscrow (`escrow.gembait.com/{lang}/faucet`, only on the Gemba testnet) | links out to **gembachain.io/#faucet** in a new tab (30.11). The site itself is currently offline (HTTP 410). |
-| **EduChain** | **own** GMB-only whitelist faucet `0x6056Cb44…0D47` (separate by design) |
+| **EduChain** | **own** GMB-only whitelist faucet — **ETHFaucet v3 `0xd2e6d54aa0597992fb1945f7d97EFA817AB79700`** (since 30.11.2026): claims only via the EduChain backend relayer (student signs a free message + Turnstile; relayer pays gas), 0.05 GMB/24h per student, global 5 GMB/day, pausable. Old v2 `0x76c4…82AB` drained. Code: `ivanovslavy/EduChain` |
 | GembaTicket / GembaPass | no faucet (relayer-gas / custodial models) |
 
 ## Retired / dormant faucets (do not reuse)
