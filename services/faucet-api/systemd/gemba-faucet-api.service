@@ -1,0 +1,21 @@
+[Unit]
+Description=gembachain.io testnet faucet API (login + Turnstile + per-IP limit -> GembaFaucetV2 relayer)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=gembafaucet
+Group=gembafaucet
+WorkingDirectory=/opt/gemba-faucet-api
+EnvironmentFile=/opt/gemba-faucet-api/.env
+ExecStart=/usr/bin/node src/server.js
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/gemba-faucet-api/data
+
+[Install]
+WantedBy=multi-user.target

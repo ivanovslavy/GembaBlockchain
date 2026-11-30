@@ -1,0 +1,17 @@
+{
+  "name": "@gemba/faucet-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "gembachain.io testnet faucet backend — Google/GitHub login + Cloudflare Turnstile + per-IP limit, relays claims to GembaFaucetV2 (TESTNET ONLY)",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/unit.test.js",
+    "test:e2e": "node --test --test-concurrency=1 test/e2e.test.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "ethers": "^6.13.0",
+    "express": "^4.21.0"
+  }
+}
