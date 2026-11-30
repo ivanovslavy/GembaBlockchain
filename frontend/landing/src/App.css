@@ -319,3 +319,9 @@ code {
 .legal-links { text-align:center; font-size:.85rem; margin: 8px 0 0; }
 .legal-links a { color: var(--text-tertiary); }
 .legal-links a:hover { color: var(--text-secondary); }
+
+/* Faucet V2 panel (2026-11-30) */
+.faucet-panel { margin: 1rem 0; display: flex; flex-direction: column; gap: 0.75rem; }
+.faucet-addr input { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.faucet-assets { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
+.linklike { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }

@@ -17,19 +17,15 @@ const NET = {
   symbol: "GMB",
 };
 
-// Single system faucet (2026-06-27): the combo faucet dispenses BOTH native GMB and the
-// test stablecoins (USDT/USDC/EURC) from one contract, with on-chain per-asset 24h cooldowns.
-// One faucet for everything is simpler than scattered per-asset/per-dApp faucets. educhain
-// keeps its own whitelist faucet; the 30M public reserve stays in the Cosmos faucet module.
-const FAUCET = "0x0147581e2351dD182edD651DFEfD955CB353f8aA"; // combo faucet — GMB + test stablecoins
+// Faucet V2 (2026-11-30): claims go ONLY through the faucet-api backend (Google/GitHub sign-in,
+// Cloudflare Turnstile, per-IP limit); GembaFaucetV2 accepts only the backend relayer, which also pays
+// the gas — so a brand-new wallet with 0 GMB can claim. Per PERSON per 24h: 10 GMB + 10 of each stablecoin.
+const FAUCET_API = "/api/faucet";
 const TOKENS = [
   { symbol: "USDT", name: "Tether USD (Test)", address: "0xF61647866ad7be8137230Ad688092D2f3F4A1666", decimals: 6 },
   { symbol: "USDC", name: "USD Coin (Test)", address: "0xc9af98AD8ae78086620821F9Ceb05842Dd7950CF", decimals: 6 },
   { symbol: "EURC", name: "Euro Coin (Test)", address: "0x7Ff43282d7939418a3f0A308E2d48Dd93536044e", decimals: 6 },
 ];
-const SEL = { claimGMB: "0xc89830b0", claimToken: "0x32f289cf" };
-const SELR = { gmbAvailableAt: "0x4a1303cb", tokenAvailableAt: "0x9de4bd3d" };
-const pad32 = (a) => a.toLowerCase().replace("0x", "").padStart(64, "0");
 
 async function addToMetaMask() {
   if (!window.ethereum) {
@@ -63,22 +59,6 @@ async function ensureGembaChain() {
   }
 }
 
-async function sendFaucetTx(data) {
-  if (!window.ethereum) { window.open("https://metamask.io/download/", "_blank", "noopener"); return; }
-  try {
-    const [from] = await window.ethereum.request({ method: "eth_requestAccounts" });
-    await ensureGembaChain();
-    await window.ethereum.request({ method: "eth_sendTransaction", params: [{ from, to: FAUCET, data }] });
-  } catch (e) {
-    // T-2: never surface raw provider/RPC error text to the user (it can leak RPC URLs / internal strings).
-    // Log the detail to the console for debugging and show a friendly, generic message.
-    console.error(e);
-    alert("Transaction failed — please try again or check your wallet.");
-  }
-}
-
-const claimGMB = () => sendFaucetTx(SEL.claimGMB);
-const claimToken = (addr) => sendFaucetTx(SEL.claimToken + addr.toLowerCase().replace("0x", "").padStart(64, "0"));
 
 async function addToken(tok) {
   if (!window.ethereum) { window.open("https://metamask.io/download/", "_blank", "noopener"); return; }
@@ -130,74 +110,150 @@ function AssetRow({ label, address, onAdd }) {
   );
 }
 
-function ClaimButtons() {
-  const [avail, setAvail] = useState({});
-  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
-  const [busy, setBusy] = useState("");
+function FaucetPanel() {
+  const [me, setMe] = useState(null);          // { loggedIn, provider, assets }
+  const [providers, setProviders] = useState([]);
+  const [faucetAddr, setFaucetAddr] = useState("");
+  const [address, setAddress] = useState("");
+  const [token, setToken] = useState("");
+  const [status, setStatus] = useState(null);  // { kind: "ok" | "err" | "info", text, tx? }
+  const [busy, setBusy] = useState(false);
+  const widgetRef = useRef(null);
+  const widgetId = useRef(null);
+  const valid = /^0x[0-9a-fA-F]{40}$/.test(address.trim());
 
-  useEffect(() => {
-    const id = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 1000);
-    return () => clearInterval(id);
-  }, []);
-
-  // Read the per-wallet cooldowns via the wallet's own provider (raw eth_call, no deps).
-  const refresh = useCallback(async () => {
-    if (!window.ethereum) return;
+  const loadMe = useCallback(async (addr) => {
     try {
-      const accs = await window.ethereum.request({ method: "eth_accounts" });
-      const acct = accs && accs[0];
-      const chain = await window.ethereum.request({ method: "eth_chainId" });
-      if (!acct || chain !== NET.chainIdHex) { setAvail({}); return; }
-      const call = async (data) => {
-        const r = await window.ethereum.request({ method: "eth_call", params: [{ to: FAUCET, data }, "latest"] });
-        return parseInt(r, 16) || 0;
-      };
-      const next = { GMB: await call(SELR.gmbAvailableAt + pad32(acct)) };
-      for (const t of TOKENS) next[t.symbol] = await call(SELR.tokenAvailableAt + pad32(acct) + pad32(t.address));
-      setAvail(next);
-    } catch (e) { /* not connected / wrong chain */ }
+      const q = addr && /^0x[0-9a-fA-F]{40}$/.test(addr) ? `?address=${addr}` : "";
+      const r = await fetch(`${FAUCET_API}/me${q}`, { credentials: "same-origin" });
+      setMe(await r.json());
+    } catch { setMe({ loggedIn: false }); }
   }, []);
 
   useEffect(() => {
-    refresh();
-    const id = setInterval(refresh, 15000);
-    const eth = window.ethereum;
-    if (eth && eth.on) { eth.on("accountsChanged", refresh); eth.on("chainChanged", refresh); }
-    return () => {
-      clearInterval(id);
-      if (eth && eth.removeListener) { eth.removeListener("accountsChanged", refresh); eth.removeListener("chainChanged", refresh); }
+    fetch(`${FAUCET_API}/config`).then((r) => r.json()).then((j) => { setProviders(j.providers || []); if (/^0x[0-9a-fA-F]{40}$/.test(j.faucet || "")) setFaucetAddr(j.faucet); }).catch(() => {});
+    loadMe();
+    const flag = new URLSearchParams(window.location.search).get("faucet");
+    const msg = { logged_in: ["ok", "Signed in — enter your wallet address and claim."],
+      login_failed: ["err", "Sign-in failed — please try again."],
+      account_too_new: ["err", "This GitHub account is too new for the faucet (minimum 30 days)."] }[flag];
+    if (msg) {
+      setStatus({ kind: msg[0], text: msg[1] });
+      const u = new URL(window.location.href); u.searchParams.delete("faucet");
+      window.history.replaceState(null, "", u.pathname + u.search + u.hash);
+    }
+    if (window.ethereum) window.ethereum.request({ method: "eth_accounts" }).then((a) => a && a[0] && setAddress(a[0])).catch(() => {});
+  }, [loadMe]);
+
+  useEffect(() => { if (me?.loggedIn && valid) loadMe(address.trim()); }, [address, me?.loggedIn, valid, loadMe]);
+
+  useEffect(() => {
+    if (!me?.loggedIn) return;
+    let cancelled = false;
+    const render = () => {
+      if (cancelled) return;
+      if (window.turnstile && widgetRef.current && widgetId.current === null) {
+        widgetId.current = window.turnstile.render(widgetRef.current, {
+          sitekey: TURNSTILE_SITEKEY, action: "faucet",
+          callback: (t) => setToken(t), "error-callback": () => setToken(""), "expired-callback": () => setToken(""),
+        });
+      } else if (!window.turnstile) setTimeout(render, 300);
     };
-  }, [refresh]);
+    render();
+    return () => { cancelled = true; };
+  }, [me?.loggedIn]);
 
-  const countdown = (ts) => {
-    if (!ts || ts <= now) return null;
-    const s = ts - now;
-    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
-    return h > 0 ? `${h}h ${m}m` : m > 0 ? `${m}m ${sec}s` : `${sec}s`;
+  const resetCaptcha = () => {
+    if (window.turnstile && widgetId.current !== null) window.turnstile.reset(widgetId.current);
+    setToken("");
   };
 
-  const doClaim = async (key, data) => {
-    setBusy(key);
-    try { await sendFaucetTx(data); } finally { setBusy(""); }
-    setTimeout(refresh, 2000);
-    setTimeout(refresh, 5000);
+  const useWallet = async () => {
+    if (!window.ethereum) { window.open("https://metamask.io/download/", "_blank", "noopener"); return; }
+    try { const [a] = await window.ethereum.request({ method: "eth_requestAccounts" }); if (a) setAddress(a); } catch { /* rejected */ }
   };
 
-  const gmbCd = countdown(avail.GMB);
+  const ERR = {
+    ip_limit: "This network already claimed in the last 24 hours.",
+    cooldown: "Already claimed today — come back when the timer below runs out.",
+    daily_cap: "Today's faucet budget is used up — try again tomorrow.",
+    turnstile_failed: "Verification failed — please complete it again.",
+    login_required: "Your session expired — please sign in again.",
+    invalid_address: "That is not a valid wallet address.",
+    busy: "A claim is already in progress.",
+  };
+
+  const claim = async () => {
+    if (!valid) { setStatus({ kind: "err", text: ERR.invalid_address }); return; }
+    if (!token) { setStatus({ kind: "err", text: "Please complete the verification first." }); return; }
+    setBusy(true); setStatus({ kind: "info", text: "Sending… the faucet pays the gas." });
+    try {
+      const r = await fetch(`${FAUCET_API}/claim`, {
+        method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ address: address.trim(), turnstile: token }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.ok) setStatus({ kind: "ok", text: `Sent ${j.sent.map((s) => `${s.amount} ${s.symbol}`).join(" + ")}.`, tx: j.tx });
+      else setStatus({ kind: "err", text: ERR[j.error] || "The faucet could not send right now — please try again later." });
+      if (j.error === "login_required") setMe({ loggedIn: false });
+    } catch { setStatus({ kind: "err", text: "Network error — please try again." }); }
+    setBusy(false); resetCaptcha(); loadMe(address.trim());
+  };
+
+  const logout = async () => {
+    await fetch(`${FAUCET_API}/logout`, { method: "POST", credentials: "same-origin" }).catch(() => {});
+    widgetId.current = null; setMe({ loggedIn: false }); setStatus(null);
+  };
+
+  const when = (ts) => {
+    const s = ts - Math.floor(Date.now() / 1000);
+    if (s <= 0) return "";
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+    return h ? `${h}h ${m}m` : `${m}m`;
+  };
+
+  if (!me) return <p className="muted">Loading faucet…</p>;
+
   return (
-    <div className="cta">
-      <button className="btn" disabled={busy === "GMB" || !!gmbCd} onClick={() => doClaim("GMB", SEL.claimGMB)}>
-        {busy === "GMB" ? "…" : gmbCd ? `0.1 GMB · ${gmbCd}` : "Claim 0.1 GMB"}
-      </button>
-      {TOKENS.map((t) => {
-        const cd = countdown(avail[t.symbol]);
-        return (
-          <button className="btn" key={t.symbol} disabled={busy === t.symbol || !!cd}
-            onClick={() => doClaim(t.symbol, SEL.claimToken + pad32(t.address))}>
-            {busy === t.symbol ? "…" : cd ? `10,000 ${t.symbol} · ${cd}` : `Claim 10,000 ${t.symbol}`}
-          </button>
-        );
-      })}
+    <div className="faucet-panel">
+      {!me.loggedIn ? (
+        <div className="cta">
+          {providers.includes("google") && <a className="btn" href={`${FAUCET_API}/auth/google`}>Sign in with Google</a>}
+          {providers.includes("github") && <a className="btn" href={`${FAUCET_API}/auth/github`}>Sign in with GitHub</a>}
+          {!providers.length && <p className="muted">The faucet is temporarily unavailable.</p>}
+        </div>
+      ) : (
+        <>
+          <p className="muted">
+            Signed in with <strong>{me.provider === "github" ? "GitHub" : "Google"}</strong> ·{" "}
+            <button className="linklike" onClick={logout}>sign out</button>
+          </p>
+          <div className="contact-row faucet-addr">
+            <input placeholder="Your wallet address (0x…)" value={address} onChange={(e) => setAddress(e.target.value)}
+              spellCheck={false} autoComplete="off" maxLength={42} />
+            <button className="btn btn-ghost" type="button" onClick={useWallet}>Use MetaMask</button>
+          </div>
+          {me.assets && valid && (
+            <ul className="faucet-assets">
+              {me.assets.map((a) => (
+                <li key={a.symbol}>
+                  <strong>{a.amount} {a.symbol}</strong>{" "}
+                  <span className="muted">{a.ready ? "· ready" : a.capReached ? "· today's budget used" : a.availableAt ? `· in ${when(a.availableAt)}` : ""}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="turnstile-wrap"><div ref={widgetRef} /></div>
+          <button className="btn" onClick={claim} disabled={busy || !valid}>{busy ? "Sending…" : "Claim test tokens"}</button>
+        </>
+      )}
+      {faucetAddr && <div className="assets"><AssetRow label="Faucet (GembaFaucetV2)" address={faucetAddr} /></div>}
+      {status && (
+        <p className={`form-msg ${status.kind === "err" ? "err" : "ok"}`}>
+          {status.text}{" "}
+          {status.tx && <a href={`${NET.explorer}/tx/${status.tx}`} target="_blank" rel="noopener">View transaction</a>}
+        </p>
+      )}
     </div>
   );
 }
@@ -464,19 +520,21 @@ function App() {
             <h2>Testnet faucet &amp; test stablecoins</h2>
             <p className="muted">
               Free testnet assets so anyone can try GembaBlockchain and the dApps built on it.
-              Per wallet: <strong>0.1 GMB</strong> and <strong>10,000 of each stablecoin</strong>{" "}
-              every 24 hours. These are valueless test tokens — not real USDT / USDC / EURC.
+              Sign in with Google or GitHub, pass a quick check, and the faucet sends{" "}
+              <strong>10 GMB</strong> and <strong>10 of each stablecoin</strong> per person every 24 hours —
+              gas included, so a brand-new wallet works. These are valueless test tokens — not real USDT / USDC / EURC.
             </p>
-            <ClaimButtons />
+            <FaucetPanel />
             <div className="assets">
-              <AssetRow label="Faucet" address={FAUCET} />
               {TOKENS.map((t) => (
                 <AssetRow key={t.symbol} label={t.symbol} address={t.address} onAdd={() => addToken(t)} />
               ))}
             </div>
             <p className="muted registries-note">
-              Stablecoins are minted on demand; the native GMB reserve has a global daily cap, so a
-              sybil swarm can never drain it.
+              Limits are enforced on-chain: one claim per asset per person and per wallet every 24 h, and a global
+              daily budget per asset. Only the faucet service can claim — the contract rejects direct calls.
+              We store only a one-way hash of your sign-in account and, for 24 h, your IP address (see{" "}
+              <a href="/privacy/">Privacy</a>).
             </p>
           </div>
         </section>

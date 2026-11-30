@@ -36,7 +36,7 @@ export function createApp({ cfg, chain, store, fetchImpl = fetch, log = console 
   });
 
   app.get(`${B}/config`, (_req, res) => {
-    res.json({ providers: Object.keys(cfg.providers), turnstileAction: cfg.turnstile.action });
+    res.json({ providers: Object.keys(cfg.providers), turnstileAction: cfg.turnstile.action, faucet: cfg.chain.faucet });
   });
 
   // ── login ──────────────────────────────────────────────────────────────────

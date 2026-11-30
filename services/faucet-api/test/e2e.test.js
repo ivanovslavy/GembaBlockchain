@@ -149,6 +149,7 @@ let alice, aliceWallet;
 test("config lists both login providers", async () => {
   const j = await (await fetch(`${base}/config`)).json();
   assert.deepEqual(j.providers.sort(), ["github", "google"]);
+  assert.equal(j.faucet, await faucet.getAddress());
 });
 
 test("health reports relayer + reserve", async () => {
