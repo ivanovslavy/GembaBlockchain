@@ -8,7 +8,7 @@
 | | |
 |---|---|
 | **Main system faucet** | **`GembaFaucetV2` @ `0xbeE36f026214eAf8F2c5191E20e10843e7AC2d7C`** (since 2026-11-30) |
-| Where users claim | **https://gembachain.io/#faucet** — sign in with Google or GitHub, pass Cloudflare Turnstile, press *Claim* |
+| Where users claim | **https://gembachain.io/#faucet** (short link `gembachain.io/faucet` → 302) — sign in with Google or GitHub, pass Cloudflare Turnstile, press *Claim* |
 | Network | `gemba-testnet-1` (EVM chainId **821207**) |
 | Verified source | https://testnet.gembascan.io/address/0xbeE36f026214eAf8F2c5191E20e10843e7AC2d7C (✅ partial match — runtime code identical; the verifier could not build with `prague`, so it matched with `cancun`, which changes only the metadata hash) |
 | Dispenses | **10 GMB** + **10 of each** test stablecoin (USDT/USDC/EURC) **per person** and **per wallet**, **24h** per asset |
@@ -50,8 +50,8 @@ wallet per 24h, claimed directly from the wallet. **Paused**, no minter rights, 
 | Surface | Faucet |
 |---|---|
 | gembachain.io (`#faucet`, via `faucet-api`) | **V2** `0xbeE3…2d7C` (GMB + 3 stablecoins) |
-| GembaWin (`win.gembait.com/{lang}/faucet`, shown only on the Gemba testnet) | still points at the **paused** `0x0147…` — not migrated (owner's call, 30.11) |
-| GembaEscrow (`escrow.gembait.com/{lang}/faucet`, shown only on the Gemba testnet) | still points at the **paused** `0x0147…` — not migrated (owner's call, 30.11) |
+| GembaWin (`win.gembait.com/{lang}/faucet`, only on the Gemba testnet) | links out to **gembachain.io/#faucet** in a new tab (30.11). The site itself is currently offline (HTTP 410). |
+| GembaEscrow (`escrow.gembait.com/{lang}/faucet`, only on the Gemba testnet) | links out to **gembachain.io/#faucet** in a new tab (30.11). The site itself is currently offline (HTTP 410). |
 | **EduChain** | **own** GMB-only whitelist faucet `0x6056Cb44…0D47` (separate by design) |
 | GembaTicket / GembaPass | no faucet (relayer-gas / custodial models) |
 
