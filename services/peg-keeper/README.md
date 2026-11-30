@@ -15,3 +15,7 @@ Addresses, numbers and the mechanism: [`docs/testnet-deployments.md`](../../docs
 - `src/mailer.js` — alert mail: from `GembaChain Peg Keeper <testnet@gembachain.io>` via `mail.gembamail.com:587` to
   `alerts@gembamail.com` (same relay/sender as the other listeners on .162). Mail after 3 failing cycles in a row, a
   reminder at most every 60 min while it lasts, one "recovered" mail. SMTP_* / MAIL_* are in the service `.env` only.
+- RPC load (30.11.2026): all services on .162 reach rpc1/2/3 from ONE IP, and each node's nginx allows 25 req/s per IP
+  (burst 50, then **503**). The keeper therefore starts every cycle at the next node (rpc1 → rpc2 → rpc3), sends at
+  most one call per `RPC_MIN_GAP_MS` (default 100 ms ≈ 10 req/s) and retries once after 1 s on 503/429. Before this,
+  ~50 calls in one second at rpc1 made ~7 % of cycles fail (106 on 29.11).

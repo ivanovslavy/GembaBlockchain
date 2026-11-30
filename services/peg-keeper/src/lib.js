@@ -127,11 +127,37 @@ export async function chainlinkEurUsd() {
   return null;
 }
 
-/** First RPC that answers with the right chain. */
+/**
+ * Paced JSON-RPC provider. Every service on .162 shares ONE source IP towards rpc1/2/3, and each node's nginx
+ * allows 25 req/s per IP (burst 50, then 503). A cycle used to fire ~50 calls within one second at rpc1, on top of
+ * the other services' ~18 req/s → ~7 % of cycles died on 503 (29.11.2026). So: at most one call per
+ * RPC_MIN_GAP_MS (default 100 ms ≈ 10 req/s), and one retry after 1 s on HTTP 503/429.
+ */
+const GAP_MS = Number(process.env.RPC_MIN_GAP_MS || 100);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const throttled = (e) => /\b(503|429)\b/.test(`${e?.info?.responseStatus ?? ""} ${e?.shortMessage ?? ""} ${e?.message ?? ""}`);
+class PacedProvider extends ethers.JsonRpcProvider {
+  #next = 0;
+  async _send(payload) {
+    for (let attempt = 0; ; attempt++) {
+      const now = Date.now(), at = Math.max(now, this.#next);
+      this.#next = at + GAP_MS;
+      if (at > now) await sleep(at - now);
+      try { return await super._send(payload); } catch (e) {
+        if (attempt === 0 && throttled(e)) { await sleep(1000); continue; }
+        throw e;
+      }
+    }
+  }
+}
+
+let rr = 0; // round-robin: each cycle starts at the next node, so rpc1/2/3 share the load
+/** First RPC that answers with the right chain, starting from the next node on every call. */
 export async function connect() {
-  for (const url of RPC_URLS) {
+  const start = rr++ % RPC_URLS.length;
+  for (const url of [...RPC_URLS.slice(start), ...RPC_URLS.slice(0, start)]) {
     try {
-      const p = new ethers.JsonRpcProvider(url, undefined, { staticNetwork: false });
+      const p = new PacedProvider(url, undefined, { staticNetwork: false });
       const { chainId } = await p.getNetwork();
       if (chainId !== CHAIN_ID && !process.env.ALLOW_FORK) throw new Error(`chain ${chainId}`);
       await p.getBlockNumber();
