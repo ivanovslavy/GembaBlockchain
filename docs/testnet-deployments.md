@@ -167,7 +167,8 @@ and the **peg keeper** (`services/peg-keeper`, systemd `gemba-peg-keeper` on .16
 
 | Contract | Address |
 |---|---|
-| `GembaFaucet` (0.1 GMB + 10,000 of each stablecoin / 24h per wallet) | `0x0147581e2351dD182edD651DFEfD955CB353f8aA` |
+| `GembaFaucetV2` (10 GMB + 10 of each stablecoin / 24h **per person**, relayer-only — claim at gembachain.io/#faucet) | `0xbeE36f026214eAf8F2c5191E20e10843e7AC2d7C` |
+| ~~`GembaFaucet`~~ (paused 30.11.2026, minter rights revoked, reserve moved to V2) | `0x0147581e2351dD182edD651DFEfD955CB353f8aA` |
 | `USDT` — Tether USD (Test, 6 dec) | `0xF61647866ad7be8137230Ad688092D2f3F4A1666` |
 | `USDC` — USD Coin (Test, 6 dec) | `0xc9af98AD8ae78086620821F9Ceb05842Dd7950CF` |
 | `EURC` — Euro Coin (Test, 6 dec) | `0x7Ff43282d7939418a3f0A308E2d48Dd93536044e` |

@@ -1,60 +1,57 @@
 # GembaBlockchain — the public testnet faucet (`GembaFaucet`)
 
-> **Single source of truth for the public testnet faucet.** Updated 2026-06-27 after the
-> faucet consolidation. If the faucet address or behaviour changes, **update this file in
+> **Single source of truth for the public testnet faucet.** Updated 2026-11-30 (GembaFaucetV2, relayer-gated). If the faucet address or behaviour changes, **update this file in
 > the same change**.
 
 ## TL;DR
 
 | | |
 |---|---|
-| **Main system faucet** | **`GembaFaucet` @ `0x0147581e2351dD182edD651DFEfD955CB353f8aA`** |
+| **Main system faucet** | **`GembaFaucetV2` @ `0xbeE36f026214eAf8F2c5191E20e10843e7AC2d7C`** (since 2026-11-30) |
+| Where users claim | **https://gembachain.io/#faucet** — sign in with Google or GitHub, pass Cloudflare Turnstile, press *Claim* |
 | Network | `gemba-testnet-1` (EVM chainId **821207**) |
-| Verified source | https://testnet.gembascan.io/address/0x0147581e2351dD182edD651DFEfD955CB353f8aA (✅ verified) |
-| Dispenses | **0.1 GMB** + **10,000 of each** test stablecoin (USDT/USDC/EURC), per wallet, **24h cooldown per asset** |
+| Verified source | https://testnet.gembascan.io/address/0xbeE36f026214eAf8F2c5191E20e10843e7AC2d7C (✅ partial match — runtime code identical; the verifier could not build with `prague`, so it matched with `cancun`, which changes only the metadata hash) |
+| Dispenses | **10 GMB** + **10 of each** test stablecoin (USDT/USDC/EURC) **per person** and **per wallet**, **24h** per asset |
+| Daily budgets (global) | **500 GMB**, **2,000** of each stablecoin per rolling 24h |
+| Who may call `claim` | **only the relayer** `0x58e5c40d9dCfc94e99a63d03aE19AE4EF4C6B7AF` (the `faucet-api` service on .162; it pays the gas, so a 0-GMB wallet can claim) |
 | Owner | founder/ops EOA `0x5578c75F22dE0bf1caA4BdD46BA28406C696a5dC` (Ownable2Step) |
-| Source in repo | `contracts/src/faucet/GembaFaucet.sol` · tests `contracts/test/faucet/GembaFaucet.t.sol` |
+| Source in repo | `contracts/src/faucet/GembaFaucetV2.sol` · tests `contracts/test/faucet/GembaFaucetV2.t.sol` · backend `services/faucet-api/` · migration `services/faucet-api/scripts/migrate-v2.js` (its local record with the tx hashes is gitignored — every tx is on GembaScan under the founder / V2 addresses) |
 
-**One faucet holds everything.** Before 2026-06-27 the faucet was scattered across several
-contracts (a Cosmos-module reserve, a governance drip faucet, a dead pre-regenesis address,
-plus per-dApp copies). It is now **one contract** that dispenses both native GMB and the test
-stablecoins, and **every dApp + the gembachain.io faucet page points to it**. The only
-exception is **EduChain**, which keeps its own separate GMB-only faucet (whitelist-gated —
-only whitelisted users may draw there).
+**Why V2.** The old `GembaFaucet` (`0x0147…f8aA`) let any wallet claim directly, so a script with many
+wallets could take 10,000 of each stablecoin per wallet and swap them for GMB at GembaPeg / the V3 pools.
+V2 accepts claims only from our backend, which authenticates a **person** first.
 
-## What the faucet does
+## How a claim works
 
-`GembaFaucet` (solc 0.8.27, OZ v5; `ReentrancyGuard` + `Pausable` + `Ownable2Step`):
+1. **Sign-in** at `gembachain.io/api/faucet/auth/{google|github}` (OAuth code flow, signed state cookie,
+   PKCE for Google). Google requires a verified email; GitHub accounts younger than **30 days** are refused.
+   The session cookie (HttpOnly, Secure, SameSite=Lax, 24h) holds only `HMAC-SHA256(USER_SALT, "provider:id")`.
+2. **Claim** `POST /api/faucet/claim {address, turnstile}`: Origin check (CSRF) → session → **Turnstile**
+   (hostname + action `faucet` pinned) → **per-IP** limit (1 claim / 24h, persisted on disk) → on-chain
+   readiness → the relayer sends `claim(user, wallet, assets)` for every asset that is ready.
+3. **On-chain limits** (`GembaFaucetV2`): per person *and* per wallet one claim per asset per 24h; a global
+   rolling-24h budget per asset (bounds a stolen relayer key); `NotRelayer` for everybody else; Pausable.
 
-- **`claimGMB()`** — sends `gmbDripAmount` (**0.1 GMB**) to the caller. Per-wallet **24h
-  cooldown** (`lastGmbClaim`) **plus a global rolling-24h cap** (`gmbDailyCap`): no matter how
-  many addresses a sybil controls, the faucet dispenses at most `gmbDailyCap` GMB per day, so
-  the finite native reserve can never be drained. Reverts `CooldownActive` / `DailyCapReached`
-  / `FaucetEmpty`.
-- **`claimToken(token)`** — **mints** `dripAmount` (**10,000**, 6-dec) of a supported test
-  stablecoin to the caller. The faucet is a **minter** on the test stablecoins, so it never
-  custodies a token balance and can't "run dry" on stablecoins. Per-wallet, per-token 24h
-  cooldown. Reverts `TokenNotSupported` / `CooldownActive`. (Test stablecoins are valueless,
-  so they intentionally have **no** global daily cap — only the finite GMB reserve does.)
-- **Views:** `gmbAvailableAt(user)`, `tokenAvailableAt(user,token)` (next-claim timestamp, 0 =
-  now), `gmbRemainingToday()`, `supportedTokens()`.
-- **Owner-only (founder EOA, Ownable2Step):** `setGmbDrip`, `setGmbDailyCap`, `configureToken`,
-  `pause`/`unpause`, `withdrawGMB`, `recoverToken`. The faucet's GMB reserve is funded by
-  sending GMB to its `receive()` (emits `GmbFunded`).
+**Owner knobs (no redeploy):** `configureAsset(asset, supported, amount, dailyCap)` (GMB = `address(0)`),
+`setRelayer`, `pause`/`unpause`, `withdrawGMB`, `recoverToken`. Fund GMB by sending to the contract.
+Relayer gas: ~0.0024 GMB per claim — top it up when `GET /api/faucet/health` shows `relayerGas` low.
 
-### Funding status (2026-06-27)
-- GMB reserve: **10,000 GMB** (topped up from the founder). 0.1/claim ⇒ ~100,000 claims; the
-  daily cap bounds the per-day outflow.
-- Stablecoins: **minted on demand** (no pre-funding needed). The faucet holds minter rights on
-  USDT `0xF616…1666`, USDC `0xc9af…50CF`, EURC `0x7Ff4…044e`.
+## Migration 2026-11-30
+V2 deployed and configured, relayer funded 20 GMB, V2 made minter on USDT/USDC/EURC, **old faucet paused**,
+its minter rights **revoked**, its 9,999.8 GMB reserve **moved to V2**. Live smoke test: 10 GMB + 10 of each
+stablecoin delivered; second claim the same day → `UserCooldown`; direct call → `NotRelayer`.
+
+### The old faucet (history)
+`GembaFaucet` @ `0x0147581e2351dD182edD651DFEfD955CB353f8aA` — 0.1 GMB + 10,000 of each stablecoin per
+wallet per 24h, claimed directly from the wallet. **Paused**, no minter rights, 0 GMB.
 
 ## Who uses it
 
 | Surface | Faucet |
 |---|---|
-| gembachain.io (landing faucet block) | `0x0147…` (GMB + 3 stablecoins) |
-| GembaWin (`win.gembait.com/…/faucet`) | `0x0147…` |
-| GembaEscrow (`escrow.gembait.com/…/faucet`) | `0x0147…` |
+| gembachain.io (`#faucet`, via `faucet-api`) | **V2** `0xbeE3…2d7C` (GMB + 3 stablecoins) |
+| GembaWin (`win.gembait.com/{lang}/faucet`, shown only on the Gemba testnet) | still points at the **paused** `0x0147…` — not migrated (owner's call, 30.11) |
+| GembaEscrow (`escrow.gembait.com/{lang}/faucet`, shown only on the Gemba testnet) | still points at the **paused** `0x0147…` — not migrated (owner's call, 30.11) |
 | **EduChain** | **own** GMB-only whitelist faucet `0x6056Cb44…0D47` (separate by design) |
 | GembaTicket / GembaPass | no faucet (relayer-gas / custodial models) |
 

@@ -87,3 +87,5 @@ gemba-validator/auto/notify.env
 *.boxaddrs-*
 *~
 /frontend/landing/_hidden/
+# migration record holds raw tx hashes (64-hex = trips the private-key rule); txs are public on GembaScan
+services/faucet-api/deployments/
