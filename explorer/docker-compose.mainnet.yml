@@ -70,7 +70,7 @@ services:
       FAVICON_MASTER_URL: https://gembascan.io/brand/gemba-favicon.png
       NEXT_PUBLIC_FOOTER_LINKS: https://gembascan.io/brand/footer-links.json
       NEXT_PUBLIC_APP_HOST: gembascan.io
-      NEXT_PUBLIC_APP_PORT: "443"
+      # no NEXT_PUBLIC_APP_PORT: "443" would put :443 into canonical/robots/sitemap (fixed on testnet 05.12.2026)
       NEXT_PUBLIC_APP_PROTOCOL: https
       NEXT_PUBLIC_API_HOST: gembascan.io
       NEXT_PUBLIC_API_PORT: "443"

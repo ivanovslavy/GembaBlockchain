@@ -65,8 +65,11 @@ services:
       FAVICON_MASTER_URL: https://testnet.gembascan.io/brand/gemba-favicon.png
       NEXT_PUBLIC_FOOTER_LINKS: https://testnet.gembascan.io/brand/footer-links.json
       NEXT_PUBLIC_APP_HOST: testnet.gembascan.io
-      NEXT_PUBLIC_APP_PORT: "443"
       NEXT_PUBLIC_APP_PROTOCOL: https
+      # 05.12.2026: no NEXT_PUBLIC_APP_PORT — with "443" Blockscout wrote https://host:443/… into canonical, robots and sitemap.
+      # Share image: explorer/brand/og-gembascan.png (generate-og-image.mjs), copied to /var/www/gembascan-brand/.
+      NEXT_PUBLIC_OG_IMAGE_URL: https://testnet.gembascan.io/brand/og-gembascan.png
+      NEXT_PUBLIC_OG_DESCRIPTION: GembaScan is the block explorer for the GembaBlockchain testnet (EVM chainId 821207, currency GMB) - blocks, transactions, addresses, tokens and verified contracts.
       NEXT_PUBLIC_API_HOST: testnet.gembascan.io
       NEXT_PUBLIC_API_PORT: "443"
       NEXT_PUBLIC_API_PROTOCOL: https

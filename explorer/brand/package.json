@@ -1,0 +1,8 @@
+{
+  "name": "gembascan-brand",
+  "private": true,
+  "type": "module",
+  "description": "Brand assets for GembaScan (Blockscout) served from /var/www/gembascan-brand on the explorer box.",
+  "scripts": { "og": "node generate-og-image.mjs" },
+  "devDependencies": { "playwright": "1.61.1" }
+}
