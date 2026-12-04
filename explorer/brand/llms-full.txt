@@ -1,0 +1,41 @@
+# GembaScan — GembaBlockchain testnet block explorer
+
+> GembaScan (https://testnet.gembascan.io) is the public block explorer of the GembaBlockchain testnet — EVM chainId 821207, currency GMB. It runs Blockscout (backend v9.0.2, frontend v2.3.0) against an archive node of the chain.
+
+## What GembaBlockchain is
+
+GembaBlockchain is Bulgaria's first blockchain: a public, decentralized, permissionless Proof-of-Stake Layer 1 built with the Cosmos SDK and Cosmos EVM on CometBFT, fully EVM-compatible (Solidity, MetaMask, Hardhat/Foundry, ethers/viem, standard 0x addresses). Blocks come about every 2.3 seconds with instant finality. The native coin Gemba (GMB) is a utility coin: it pays network gas and the services of the ecosystem apps. By design no liquidity is provided for GMB and no exchange is operated. It is built and run by GEMBA EOOD (Bulgaria).
+
+The live network is the public testnet `gemba-testnet-1`. Testnet GMB and the test stablecoins have no monetary value; the testnet may be reset. The mainnet (EVM chainId 821206) is not launched yet; its launch is gated by an independent security audit. More: https://gembachain.io/
+
+## Connect a wallet
+
+- Network name: GembaBlockchain testnet
+- Cosmos chain-id: gemba-testnet-1
+- EVM chainId: 821207 (hex 0xc87d7)
+- Currency symbol: GMB (18 decimals)
+- Public JSON-RPC endpoints: https://rpc1.gembascan.io, https://rpc2.gembascan.io, https://rpc3.gembascan.io
+- Block explorer: https://testnet.gembascan.io
+- Test coins: the faucet at https://gembachain.io/#faucet (sign in with Google or GitHub; 10 GMB and 10 of each test stablecoin per person every 24 hours, gas included)
+
+## What the explorer shows
+
+- Blocks (https://testnet.gembascan.io/blocks): height, time, transactions, gas used, the validator that produced the block. Single block: /block/<number>.
+- Transactions (https://testnet.gembascan.io/txs): status, method, from/to, value in GMB, fee; internal transactions and token transfers. Single transaction: /tx/<hash>.
+- Addresses: /address/<0x…> — GMB balance, transactions, token transfers, token holdings and, for contracts, the code and Read/Write contract tabs. Top accounts by balance: https://testnet.gembascan.io/accounts.
+- Tokens (https://testnet.gembascan.io/tokens): ERC-20, ERC-721 and ERC-1155 tokens with holders and transfers. Single token: /token/<0x…>.
+- Verified contracts (https://testnet.gembascan.io/verified-contracts) and contract verification (https://testnet.gembascan.io/contract-verification) for Solidity and Vyper source code.
+- Search: https://testnet.gembascan.io/search-results?q=<address, hash, block or token name>.
+
+## API
+
+- Documentation: https://testnet.gembascan.io/api-docs
+- Etherscan-compatible RPC API: https://testnet.gembascan.io/api?module=…&action=…
+- REST API v2: https://testnet.gembascan.io/api/v2/ (for example /api/v2/stats, /api/v2/blocks, /api/v2/transactions)
+- GraphQL: https://testnet.gembascan.io/api/v1/graphql
+
+## Related
+
+- GembaBlockchain: https://gembachain.io/
+- Source code and documentation: https://github.com/ivanovslavy/GembaBlockchain
+- Contact: contacts@gembachain.io

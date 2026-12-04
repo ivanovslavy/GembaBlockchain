@@ -1,0 +1,28 @@
+# GembaScan
+
+> GembaScan (https://testnet.gembascan.io) is the public block explorer of the GembaBlockchain testnet — EVM chainId 821207, currency GMB. It shows blocks, transactions, addresses, tokens and verified smart contracts, and offers an API. It runs Blockscout.
+
+GembaBlockchain is Bulgaria's first blockchain: a public, permissionless Proof-of-Stake Layer 1 (Cosmos SDK + Cosmos EVM on CometBFT) with full EVM compatibility, built by GEMBA EOOD. The live network is a testnet; testnet GMB has no monetary value. Mainnet (chainId 821206) is not launched yet.
+
+## Network
+
+- Name: GembaBlockchain testnet (`gemba-testnet-1`), EVM chainId 821207 (0xc87d7), symbol GMB, 18 decimals
+- Public JSON-RPC: https://rpc1.gembascan.io, https://rpc2.gembascan.io, https://rpc3.gembascan.io
+- Free test GMB and test stablecoins: https://gembachain.io/#faucet
+
+## Explorer pages
+
+- [Home](https://testnet.gembascan.io/): search by address, transaction hash, block or token
+- [Blocks](https://testnet.gembascan.io/blocks)
+- [Transactions](https://testnet.gembascan.io/txs)
+- [Tokens](https://testnet.gembascan.io/tokens)
+- [Verified contracts](https://testnet.gembascan.io/verified-contracts)
+- [Verify a contract](https://testnet.gembascan.io/contract-verification)
+- [Top accounts](https://testnet.gembascan.io/accounts)
+- [API documentation](https://testnet.gembascan.io/api-docs)
+- [Full text for language models](https://testnet.gembascan.io/llms-full.txt)
+
+## Related
+
+- [GembaBlockchain — about the chain](https://gembachain.io/)
+- [Source code (GitHub)](https://github.com/ivanovslavy/GembaBlockchain)

@@ -70,6 +70,9 @@ services:
       # Share image: explorer/brand/og-gembascan.png (generate-og-image.mjs), copied to /var/www/gembascan-brand/.
       NEXT_PUBLIC_OG_IMAGE_URL: https://testnet.gembascan.io/brand/og-gembascan.png
       NEXT_PUBLIC_OG_DESCRIPTION: GembaScan is the block explorer for the GembaBlockchain testnet (EVM chainId 821207, currency GMB) - blocks, transactions, addresses, tokens and verified contracts.
+      # titles without "| Blockscout"; server-side API data for token/address titles (the SEO layer in proxy/gembascan-seo.lua does the rest)
+      NEXT_PUBLIC_PROMOTE_BLOCKSCOUT_IN_TITLE: "false"
+      NEXT_PUBLIC_SEO_ENHANCED_DATA_ENABLED: "true"
       NEXT_PUBLIC_API_HOST: testnet.gembascan.io
       NEXT_PUBLIC_API_PORT: "443"
       NEXT_PUBLIC_API_PROTOCOL: https

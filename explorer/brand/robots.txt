@@ -1,0 +1,379 @@
+# testnet.gembascan.io — open to search engines and AI crawlers (common posture of all Gemba sites).
+# Disallowed: API endpoints and Blockscout's account/login/tool pages (kept from Blockscout's own robots.txt).
+# Served by Apache from /var/www/gembascan-brand/robots.txt (source: GembaBlockchain/explorer/brand/robots.txt).
+
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: Googlebot
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: Bingbot
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: DuckDuckBot
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: Applebot
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: GPTBot
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: Claude-User
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: Claude-Web
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: anthropic-ai
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: Bingbot-Extended
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: CCBot
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: Amazonbot
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: Bytespider
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: Meta-ExternalAgent
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: Meta-ExternalFetcher
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: MistralAI-User
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: cohere-ai
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: YouBot
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: DuckAssistBot
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: Diffbot
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: ImagesiftBot
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: Timpibot
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: omgili
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: AI2Bot
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: PetalBot
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+User-agent: Webzio-Extended
+Allow: /
+Disallow: /api/
+Disallow: /node-api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /account/
+Disallow: /csv-export
+Disallow: /chakra
+Disallow: /sprite
+
+Sitemap: https://testnet.gembascan.io/sitemap.xml
