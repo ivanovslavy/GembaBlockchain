@@ -1,0 +1,33 @@
+# GembaBlockchain
+
+> Bulgaria's first blockchain — a public, decentralized, permissionless Proof-of-Stake Layer 1 (Cosmos SDK + Cosmos EVM on CometBFT) with full EVM compatibility, built for society, not speculation. Native utility coin: Gemba (GMB).
+
+Built by GembaIT studio (GEMBA EOOD, Bulgaria). The live network is a public **testnet**; the mainnet is not yet launched and is gated by an independent security audit.
+
+## Key facts
+
+- Network: `gemba-testnet-1` (Cosmos chain-id), EVM chainId 821207, currency symbol GMB. Mainnet chainId 821206 is planned, not live.
+- RPC: https://rpc1.gembascan.io · Explorer (GembaScan): https://testnet.gembascan.io
+- Consensus: CometBFT BFT Proof-of-Stake, ~2.3 s blocks with instant finality. Permissionless — anyone with enough stake can validate.
+- Full EVM: Solidity, MetaMask, Foundry/Hardhat, ethers/viem, standard 0x addresses.
+- Supply: GMB is minted once at genesis, 0% inflation; validator rewards come from a pre-minted reserve.
+- Utility, not speculation: no liquidity is provided for GMB, no exchange is operated, GMB is not redeemed for fiat. GMB pays network gas and the services of the ecosystem dApps.
+- The founder wallet is a non-voting treasury; reserves move only through governance + timelock.
+- Testnet faucet: sign in with Google or GitHub; 10 GMB and 10 of each test stablecoin (USDT, USDC, EURC — valueless test tokens) per person every 24 hours, gas included.
+- Listed in the public chain registries (ethereum-lists/chains, Blockscout chainscout) for the testnet.
+
+## Pages
+
+- [Home](https://gembachain.io/): what GembaBlockchain is, how to connect, the faucet, contact form
+- [Terms of Service](https://gembachain.io/terms/): the nature of GMB (utility token), testnet, faucet, validators, risks
+- [Privacy Policy](https://gembachain.io/privacy/): data collected, GDPR rights, on-chain transparency
+
+## Ecosystem
+
+- [GembaScan explorer](https://testnet.gembascan.io)
+- [GembaSwap (testnet demo DEX)](https://swap.gembachain.io)
+- [What GMB can be used for](https://gmb.gembachain.io)
+- [Contract addresses](https://addresses.gembachain.io)
+- [Source code and docs (GitHub)](https://github.com/ivanovslavy/GembaBlockchain)
+
+Contact: contacts@gembachain.io
