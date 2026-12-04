@@ -21,7 +21,7 @@ const BOTS = ['Googlebot', 'Bingbot', 'DuckDuckBot', 'Applebot', 'GPTBot', 'Chat
   'PetalBot', 'Webzio-Extended']
 
 const git = (args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim()
-const lastmod = (src) => (git(['status', '--porcelain', '--', ...src]) ? new Date().toISOString().slice(0, 10) : git(['log', '-1', '--format=%cs', '--', ...src]))
+const lastmod = (src) => (git(['status', '--porcelain', '--', ...src]) ? new Date().toLocaleDateString('sv') : git(['log', '-1', '--format=%cs', '--', ...src]))
 
 fs.writeFileSync(path.join(ROOT, 'public', 'sitemap.xml'),
   '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
