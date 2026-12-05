@@ -84,6 +84,27 @@ the now-defunct `solc-bin.ethereum.org`; `docker-compose.yml` repoints it at the
 live `binaries.soliditylang.org` and disables the zkSync-Era fetcher (we are not a
 zkSync chain), so the verifier starts cleanly instead of crash-looping.
 
+## Share cards (og:image) — one per page type
+
+Blockscout is not forked. The SEO layer is the Apache mod_lua filter `proxy/gembascan-seo.lua`
+(live at `/etc/apache2/gembascan/gembascan-seo.lua`); it maps every frontend page to a card kind
+(`og = "<kind>"`: home, blocks, block, txs, tx, internal-txs, address, accounts, tokens, token,
+token-transfers, verified-contracts, contract-verification, gas-tracker, api-docs, and `explorer`
+for everything else) and writes `og:image` = `https://testnet.gembascan.io/brand/og/<kind>.png?v=N`
+plus matching type/size/alt and `twitter:image`. The block number / tx hash / address itself goes
+into `og:title` + `og:description` (strictly validated, escaped).
+
+- Cards: `brand/og-cards.mjs` (texts) → `cd brand && npm install && npm run og` renders
+  `brand/og/<kind>.png` (flat colours + palette PNG, ~15–20 KB, 1200×630) and `og-gembascan.png`
+  (= home card, Blockscout's own `NEXT_PUBLIC_OG_IMAGE_URL` fallback), then runs `check-og.mjs`.
+- `check-og.mjs` **exits 1** if a card is missing, not 1200×630 PNG or ≥ 100 KB, if the Lua filter
+  uses a kind without a card (or a card is unused), or if `og:image` is not absolute `?v=N`.
+- New page type: add it to `og-cards.mjs` **and** the Lua filter, `npm run og`, commit the PNGs.
+  Changed cards: bump `OG_VER` in the Lua filter so chat apps refetch.
+- Deploy (explorer box): `brand/og/*.png` → `/var/www/gembascan-brand/og/`, `brand/og-gembascan.png`
+  → `/var/www/gembascan-brand/`, the Lua file → `/etc/apache2/gembascan/`, then
+  `apache2ctl configtest && systemctl reload apache2`. Check: `python3 -I gsc-tools/og-check.py testnet.gembascan.io`.
+
 ## Contract verification
 
 Verify a deployed contract (e.g. `HelloGemba`) with the Foundry standard-JSON-input

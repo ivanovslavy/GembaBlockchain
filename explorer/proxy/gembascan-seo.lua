@@ -12,7 +12,10 @@
 local BASE = "https://testnet.gembascan.io"
 local SITE = "GembaScan"
 local NET = "GembaBlockchain testnet"
-local OG_IMAGE = BASE .. "/brand/og-gembascan.png"
+-- share cards, one per page type: explorer/brand/og/<kind>.png (generate-og-image.mjs + og-cards.mjs, gated by
+-- check-og.mjs), served from /var/www/gembascan-brand/og/. Bump OG_VER whenever the cards change (chat apps cache).
+local OG_BASE = BASE .. "/brand/og/"
+local OG_VER = "?v=2"
 local OG_ALT = "GembaScan — block explorer for the GembaBlockchain testnet"
 local DEFAULT_DESC = "GembaScan is the block explorer for the GembaBlockchain testnet (EVM chainId 821207, currency GMB): blocks, transactions, addresses, tokens and verified smart contracts."
 
@@ -27,40 +30,42 @@ local function short(h) return h:sub(1, 10) .. "…" .. h:sub(-6) end
 
 -- list pages: path -> { title, description, breadcrumb name }
 local LISTS = {
-  ["/blocks"] = { "Blocks", "Latest blocks of the GembaBlockchain testnet (chainId 821207): height, age, transactions, gas used and the validator that produced each block." },
-  ["/txs"] = { "Transactions", "Latest transactions on the GembaBlockchain testnet (chainId 821207): status, method, from/to, value in GMB and fee." },
-  ["/internal-txs"] = { "Internal transactions", "Internal transactions (contract-to-contract value transfers) on the GembaBlockchain testnet." },
-  ["/tokens"] = { "Tokens", "ERC-20, ERC-721 and ERC-1155 tokens deployed on the GembaBlockchain testnet, with holders and transfers." },
-  ["/token-transfers"] = { "Token transfers", "Latest token transfers on the GembaBlockchain testnet." },
-  ["/verified-contracts"] = { "Verified contracts", "Smart contracts with verified source code on the GembaBlockchain testnet — read the code, the ABI and call the contracts." },
-  ["/contract-verification"] = { "Verify a smart contract", "Verify and publish the Solidity or Vyper source code of a smart contract deployed on the GembaBlockchain testnet." },
-  ["/accounts"] = { "Top accounts", "Addresses on the GembaBlockchain testnet ranked by GMB balance." },
-  ["/gas-tracker"] = { "Gas tracker", "Current gas prices on the GembaBlockchain testnet." },
-  ["/api-docs"] = { "API", "GembaScan API for the GembaBlockchain testnet: Etherscan-compatible RPC API, REST API v2 and GraphQL." },
+  ["/blocks"] = { "Blocks", "Latest blocks of the GembaBlockchain testnet (chainId 821207): height, age, transactions, gas used and the validator that produced each block.", og = "blocks" },
+  ["/txs"] = { "Transactions", "Latest transactions on the GembaBlockchain testnet (chainId 821207): status, method, from/to, value in GMB and fee.", og = "txs" },
+  ["/internal-txs"] = { "Internal transactions", "Internal transactions (contract-to-contract value transfers) on the GembaBlockchain testnet.", og = "internal-txs" },
+  ["/tokens"] = { "Tokens", "ERC-20, ERC-721 and ERC-1155 tokens deployed on the GembaBlockchain testnet, with holders and transfers.", og = "tokens" },
+  ["/token-transfers"] = { "Token transfers", "Latest token transfers on the GembaBlockchain testnet.", og = "token-transfers" },
+  ["/verified-contracts"] = { "Verified contracts", "Smart contracts with verified source code on the GembaBlockchain testnet — read the code, the ABI and call the contracts.", og = "verified-contracts" },
+  ["/contract-verification"] = { "Verify a smart contract", "Verify and publish the Solidity or Vyper source code of a smart contract deployed on the GembaBlockchain testnet.", og = "contract-verification" },
+  ["/accounts"] = { "Top accounts", "Addresses on the GembaBlockchain testnet ranked by GMB balance.", og = "accounts" },
+  ["/gas-tracker"] = { "Gas tracker", "Current gas prices on the GembaBlockchain testnet.", og = "gas-tracker" },
+  ["/api-docs"] = { "API", "GembaScan API for the GembaBlockchain testnet: Etherscan-compatible RPC API, REST API v2 and GraphQL.", og = "api-docs" },
 }
--- detail pages: pattern -> { kind, list path, list name, description template }
+-- detail pages: pattern -> { kind, list path, list name, description template, id length, use Blockscout title, og = card }
 local DETAILS = {
-  { "^/tx/(0x%x+)$", "Transaction", "/txs", "Transactions", "Transaction %s on the GembaBlockchain testnet: status, block, from/to, value in GMB, fee and token transfers.", 66 },
-  { "^/block/(%d+)$", "Block", "/blocks", "Blocks", "Block %s of the GembaBlockchain testnet: transactions, gas used, timestamp and the validator that produced it.", 0 },
-  { "^/block/(0x%x+)$", "Block", "/blocks", "Blocks", "Block %s of the GembaBlockchain testnet: transactions, gas used, timestamp and the validator that produced it.", 66 },
-  { "^/address/(0x%x+)$", "Address", "/accounts", "Top accounts", "Address %s on the GembaBlockchain testnet: GMB balance, transactions, token transfers and — for contracts — the code.", 42 },
-  { "^/token/(0x%x+)$", "Token", "/tokens", "Tokens", "Token contract %s on the GembaBlockchain testnet: holders, transfers and contract details.", 42, true },
+  { "^/tx/(0x%x+)$", "Transaction", "/txs", "Transactions", "Transaction %s on the GembaBlockchain testnet: status, block, from/to, value in GMB, fee and token transfers.", 66, og = "tx" },
+  { "^/block/(%d+)$", "Block", "/blocks", "Blocks", "Block %s of the GembaBlockchain testnet: transactions, gas used, timestamp and the validator that produced it.", 0, og = "block" },
+  { "^/block/(0x%x+)$", "Block", "/blocks", "Blocks", "Block %s of the GembaBlockchain testnet: transactions, gas used, timestamp and the validator that produced it.", 66, og = "block" },
+  { "^/address/(0x%x+)$", "Address", "/accounts", "Top accounts", "Address %s on the GembaBlockchain testnet: GMB balance, transactions, token transfers and — for contracts — the code.", 42, og = "address" },
+  { "^/token/(0x%x+)$", "Token", "/tokens", "Tokens", "Token contract %s on the GembaBlockchain testnet: holders, transfers and contract details.", 42, true, og = "token" },
 }
 
 local function page_meta(path)
   if path == "/" then
-    return { title = "GembaScan — GembaBlockchain testnet block explorer", desc = DEFAULT_DESC, crumbs = nil, home = true }
+    return { title = "GembaScan — GembaBlockchain testnet block explorer", desc = DEFAULT_DESC, crumbs = nil, home = true, og = "home", alt = OG_ALT }
   end
   local l = LISTS[path]
   if l then
-    return { title = l[1] .. " — " .. SITE .. " (" .. NET .. ")", desc = l[2], crumbs = { { l[1], path } } }
+    return { title = l[1] .. " — " .. SITE .. " (" .. NET .. ")", desc = l[2], crumbs = { { l[1], path } },
+             og = l.og, alt = SITE .. " — " .. l[1] .. " on the " .. NET }
   end
   for _, d in ipairs(DETAILS) do
     local id = path:match(d[1])
     if id and (d[6] == 0 or #id == d[6]) then
       local shown = (#id > 20) and short(id) or id
       return { title = d[2] .. " " .. shown .. " — " .. SITE, desc = string.format(d[5], id),
-               crumbs = { { d[4], d[3] }, { d[2] .. " " .. shown, path } }, bs_title = d[7] }
+               crumbs = { { d[4], d[3] }, { d[2] .. " " .. shown, path } }, bs_title = d[7],
+               og = d.og, alt = SITE .. " — " .. d[2] .. " details on the " .. NET }
     end
   end
   return nil
@@ -68,6 +73,8 @@ end
 
 local function head_tags(path, m, noindex)
   local url = BASE .. (path == "/" and "/" or path)
+  local og_image = OG_BASE .. (m.og or "explorer") .. ".png" .. OG_VER
+  local og_alt = m.alt or OG_ALT
   local t = {}
   local function add(key, html) t[#t + 1] = { key, html } end
   local function meta(attr, key, val) add(key, '<meta ' .. attr .. '="' .. key .. '" content="' .. esc(val) .. '"') end
@@ -81,17 +88,17 @@ local function head_tags(path, m, noindex)
   meta("property", "og:url", url)
   meta("property", "og:title", m.title)
   meta("property", "og:description", m.desc)
-  meta("property", "og:image", OG_IMAGE)
+  meta("property", "og:image", og_image)
   meta("property", "og:image:type", "image/png")
   meta("property", "og:image:width", "1200")
   meta("property", "og:image:height", "630")
-  meta("property", "og:image:alt", OG_ALT)
+  meta("property", "og:image:alt", og_alt)
   meta("property", "og:locale", "en_US")
   meta("name", "twitter:card", "summary_large_image")
   meta("name", "twitter:title", m.title)
   meta("name", "twitter:description", m.desc)
-  meta("name", "twitter:image", OG_IMAGE)
-  meta("name", "twitter:image:alt", OG_ALT)
+  meta("name", "twitter:image", og_image)
+  meta("name", "twitter:image:alt", og_alt)
   local graph = {
     '{"@type":"Organization","@id":"https://gembachain.io/#org","name":"GembaBlockchain","legalName":"GEMBA EOOD","url":"https://gembachain.io/","logo":"https://gembachain.io/gemba-icon.png"}',
     '{"@type":"WebSite","@id":"' .. BASE .. '/#website","name":"GembaScan","alternateName":"GembaBlockchain testnet explorer","url":"' .. BASE .. '/","inLanguage":"en","publisher":{"@id":"https://gembachain.io/#org"},'
@@ -139,7 +146,7 @@ local function rewrite_html(path, html)
     return bt .. " — " .. SITE
   end
   if not m then
-    m = { title = bs_title(), desc = DEFAULT_DESC }
+    m = { title = bs_title(), desc = DEFAULT_DESC, og = "explorer", alt = SITE .. " — " .. NET .. " explorer" }
   elseif m.bs_title then
     m.title = bs_title()
   end
