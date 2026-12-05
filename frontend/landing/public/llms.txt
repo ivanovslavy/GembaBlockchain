@@ -2,7 +2,7 @@
 
 > Bulgaria's first blockchain — a public, decentralized, permissionless Proof-of-Stake Layer 1 (Cosmos SDK + Cosmos EVM on CometBFT) with full EVM compatibility, built for society, not speculation. Native utility coin: Gemba (GMB).
 
-Built by GembaIT studio (GEMBA EOOD, Bulgaria). The live network is a public **testnet**; the mainnet is not yet launched and is gated by an independent security audit.
+A GEMBA IT product — by GEMBA IT (gembait.com; legal entity GEMBA EOOD, Bulgaria). All GEMBA IT products: https://gembait.com/en/products The live network is a public **testnet**; the mainnet is not yet launched and is gated by an independent security audit.
 
 ## Key facts
 

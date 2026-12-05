@@ -599,6 +599,9 @@ function App() {
           GembaBlockchain · Bulgaria's first blockchain · public decentralized PoS L1 ·
           built for society, not speculation
         </p>
+        <p className="copy brand-line">
+          <a href="https://gembait.com/en/products">A GEMBA IT product</a>
+        </p>
       </footer>
     </div>
     </>

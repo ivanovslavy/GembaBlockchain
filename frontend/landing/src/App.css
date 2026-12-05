@@ -325,3 +325,5 @@ code {
 .faucet-addr input { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .faucet-assets { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
 .linklike { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
+.brand-line a { color: var(--text-dim); }
+.brand-line a:hover { color: var(--heading); }

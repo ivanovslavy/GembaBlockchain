@@ -20,6 +20,18 @@ built but not listed fails the build.
 
 Deploy: `rsync -rlpc --delete dist/ 46.225.1.162:/gembachain.io/dist/` (owner slavy). Commit the regenerated `public/og/*.png`.
 
+## SEO: brand / publisher (05.12.2026)
+
+GembaBlockchain is **a GEMBA IT product** (hub: https://gembait.com). Kept identical on every GEMBA IT product site:
+
+- JSON-LD in `index.html`: the `WebSite` `publisher` and the product `Organization` (`#org`) `parentOrganization` are the
+  canonical company object `{"@type":"Organization","@id":"https://gembait.com/#organization","name":"GEMBA IT","legalName":"GEMBA EOOD","url":"https://gembait.com"}`;
+  `alternateName: ["Gemba Blockchain","Gemba Chain"]` (data for Google only — visible titles unchanged).
+- Footer of `/`, `/terms/`, `/privacy/`: "A GEMBA IT product" → `https://gembait.com/en/products`. Products link only to the
+  hub, never to each other (the chain's own subsites — swap, addresses, GembaScan — stay).
+- `public/llms.txt` says "by GEMBA IT (gembait.com)".
+- GEMBA IT is the software company only; the industrial business (gembaindustrial.com) is separate and never linked from here.
+
 ---
 
 # React + Vite
