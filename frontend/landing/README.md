@@ -1,3 +1,27 @@
+# gembachain.io landing
+
+## Build and deploy
+
+`npm run build` (on the laptop; Playwright's Chromium must be installed: `npx playwright install chromium`) does everything:
+
+1. `scripts/generate-seo.mjs` — `public/sitemap.xml` (lastmod from git) + `public/robots.txt`;
+2. `scripts/generate-og-images.mjs` — one share card per page, `public/og/<page>.png`, PNG 1200×630, plus `public/apple-touch-icon.png`.
+   Flat background + the site's fonts (inlined from `@fontsource`) + palette PNG via sharp → ~20 KB per card
+   (WhatsApp and other chats show a large preview only for light images). Fails if the text does not fit the card;
+3. `vite build`, SSR build, `scripts/prerender.mjs` — real HTML text in `dist/index.html`;
+4. `scripts/check-og.mjs` — **build gate**: every built page (`dist/**/index.html`) must be in `scripts/pages.mjs`,
+   have its own `og:image` (no sharing), PNG/JPEG exactly 1200×630, < 100 KB, matching `og:image:width/height/type`,
+   `twitter:card = summary_large_image`, `twitter:image` = `og:image`. Then it stamps the card URL with
+   `?v=<content hash>` so chat apps refetch a changed card. Any problem → exit 1, nothing to deploy.
+
+**A new page** = add it to `scripts/pages.mjs` (loc, source HTML, og file; `card` text optional — without it the card
+uses the page's own og:title + og:description). The sitemap entry and the card then come by themselves; a page that is
+built but not listed fails the build.
+
+Deploy: `rsync -rlpc --delete dist/ 46.225.1.162:/gembachain.io/dist/` (owner slavy). Commit the regenerated `public/og/*.png`.
+
+---
+
 # React + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.

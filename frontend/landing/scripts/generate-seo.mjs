@@ -7,12 +7,7 @@ import { execFileSync } from 'child_process'
 import { fileURLToPath } from 'url'
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
-const SITE = 'https://gembachain.io'
-const PAGES = [
-  { loc: '/', sources: ['index.html', 'src'] },
-  { loc: '/terms/', sources: ['public/terms'] },
-  { loc: '/privacy/', sources: ['public/privacy'] },
-]
+import { SITE, PAGES } from './pages.mjs'
 // Common robots posture of all Gemba sites: search, AI and assistant crawlers named explicitly.
 const BOTS = ['Googlebot', 'Bingbot', 'DuckDuckBot', 'Applebot', 'GPTBot', 'ChatGPT-User', 'OAI-SearchBot', 'ClaudeBot',
   'Claude-User', 'Claude-SearchBot', 'Claude-Web', 'anthropic-ai', 'PerplexityBot', 'Perplexity-User', 'Google-Extended',
