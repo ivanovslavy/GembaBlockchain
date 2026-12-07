@@ -87,6 +87,35 @@ Topology (P1, €0-reuse): 4 validators = Contabo **.82/.83/.84** + the 4th box;
 
 ## Phase 0.5 — TESTNET DECOMMISSION + fresh boxes (THE NEXT STEP — owner plan 2026-07-18)
 
+> **🔄 SUPERSEDED IN PART — owner plan 2026-12-08: the testnet is NOT retired, it MOVES to a
+> home Raspberry Pi 5.** The end-of-life below no longer applies; the phased unbond still does.
+>
+> - **Every current box goes to mainnet:** the 3 Contabo validators + `.208` = the 4 mainnet
+>   validators, `.137` = mainnet archive, `.32` = mainnet explorer (the P1 topology above).
+> - **Testnet 821207 lives on one Pi 5 (16 GB, NVMe boot)** at home: ONE `gembad` that is both
+>   the sole validator and the archive (`pruning=nothing`), plus Blockscout reading it locally.
+>   Purpose: rehearse every upgrade on the testnet before touching mainnet.
+> - **Same chain, no re-genesis.** Order: (1) the Pi syncs the live testnet, seeded from a copy
+>   of the `.137` archive data dir (125 GB at height 6.1M, 2026-12-08); (2) create the Pi
+>   validator; (3) unbond `.82` → `.83` → `.84` → `.208` one at a time, checking that the chain
+>   keeps producing after each; (4) the Pi holds 100% of the power. History, contract addresses,
+>   balances and chainId stay, so the chainlist/chainscout 821207 entries **stay valid**: the
+>   registry REMOVAL PRs are no longer needed, and only the hostnames get repointed.
+> - **Reachability:** `rpc1/2/3` + `testnet.gembascan.io` reach the Pi through a **Cloudflare
+>   Tunnel** (no inbound ports). P2P is needed only if outsiders should join: forward a free
+>   external port (e.g. 26666) → Pi:26656 and set `external_address`. The home line accepts
+>   inbound connections (SSH to `.208` works from outside), so it is not CGNAT and port
+>   forwarding works.
+> - **Blockscout on arm64 (checked 2026-12-08):** postgres 16, redis 7, backend 9.0.2 and
+>   frontend v2.3.0 are multi-arch. The verifier `v1.9.0` is amd64-only, so switch it to
+>   `v1.9.0-arm` and point its solc list at Blockscout's `solc.aarch64.list.json` (0.5.0–0.8.28,
+>   which covers all our versions: 0.5.16/0.6.6/0.8.24/0.8.27). The Pi can't verify Vyper,
+>   Solidity <0.5 or 0.8.29–0.8.30, and 0.8.31+ needs a merged list.
+> - **Accepted (owner):** `.208` and the Pi share home power and internet. A home outage costs
+>   mainnet 1 of 4 validators (it keeps going) and stops the testnet.
+> - Repoint everything that uses the testnet (faucet, swap, peg keeper, GembaPay test listener,
+>   EduChain, dApps). With the same hostnames this is DNS/tunnel only, but verify each one.
+
 **STEP 0 — RPC CONTINUITY FIRST (owner 2026-07-18): move `rpc1/2/3` onto `.208` BEFORE
 touching any validator.** Live dApps (educhain, escrow, win, gembaticket, gembapass) call
 these hostnames; today `rpc1`→.83, `rpc2`→.84, `rpc3`→.82 — i.e. all three die the moment
