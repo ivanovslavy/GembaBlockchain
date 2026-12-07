@@ -27,6 +27,8 @@ See `contracts/REGENESIS-ADDRESSES-2026-06-27.md`.
 
 ## Testnet → mainnet transition (DECIDED 2026-06-29)
 
+> **UPDATED 2026-12-08 (owner):** the testnet is **kept alive** and moves to a home **Raspberry Pi 5** (16 GB, NVMe): one `gembad` as sole validator + archive, plus Blockscout. Same chain (phased unbond, no re-genesis), same hostnames `rpc1/2/3` / `testnet.gembascan.io` via Cloudflare Tunnel; every upgrade is rehearsed there before mainnet. All current boxes go to mainnet. Procedure: `docs/runbooks/mainnet-genesis-ceremony.md` Phase 0.5. The on-demand model below is superseded.
+
 The public testnet is **not** run in parallel with mainnet. When mainnet (`gemba-1`,
 EVM `821206`) is prepared: `gemba-testnet-1` is **stopped** and its boxes (validators,
 archive, explorer) are **cleaned and reused for mainnet** — no new fleet is bought.

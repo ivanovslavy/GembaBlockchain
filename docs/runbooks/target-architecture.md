@@ -56,6 +56,8 @@ Ampere users run Blockscout, so it's likely fine — verify).
 
 ## Testnet lifecycle — decommission to on-demand
 
+> **UPDATED 2026-12-08 (owner):** the testnet is **kept alive** and moves to a home **Raspberry Pi 5** (16 GB, NVMe): one `gembad` as sole validator + archive, plus Blockscout. Same chain (phased unbond, no re-genesis), same hostnames `rpc1/2/3` / `testnet.gembascan.io` via Cloudflare Tunnel; every upgrade is rehearsed there before mainnet. All current boxes go to mainnet. Procedure: `docs/runbooks/mainnet-genesis-ceremony.md` Phase 0.5. The on-demand `.100` model below and step 5 of the rollout are superseded.
+
 After the current big tests finish, the testnet is **no longer kept always-on** (not worth
 maintaining a full validator set for it):
 

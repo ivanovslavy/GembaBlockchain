@@ -94,6 +94,8 @@ into its systemd `ExecStart` → RPC is **LAN-exposed** (pre-existing; app.toml 
 Not part of the public set. Behind home NAT (not internet-reachable). Fine as a personal/LAN node.
 Today it also runs **testnet val3** (Docker `gembad-node2`).
 
+> **UPDATED 2026-12-08 (owner):** the testnet is **kept alive** and moves to a home **Raspberry Pi 5** (16 GB, NVMe): one `gembad` as sole validator + archive, plus Blockscout. Same chain (phased unbond, no re-genesis), same hostnames `rpc1/2/3` / `testnet.gembascan.io` via Cloudflare Tunnel; every upgrade is rehearsed there before mainnet. All current boxes go to mainnet. Procedure: `docs/runbooks/mainnet-genesis-ceremony.md` Phase 0.5. The `.100` on-demand model below is superseded.
+
 **Future strategic role (DECIDED 2026-06-29):** after mainnet launch, `.100` becomes the **on-demand
 testnet host**. The always-on public `gemba-testnet-1` is **retired when mainnet is prepared** (its
 Contabo servers are reused for mainnet — see "Testnet → mainnet transition" below). Thereafter a small

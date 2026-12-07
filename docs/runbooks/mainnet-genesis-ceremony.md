@@ -10,7 +10,7 @@
 
 Topology (P1, €0-reuse): 4 validators = Contabo **.82/.83/.84** + the 4th box; archive =
 **.137** (pruning "nothing"); explorer = **213.136.85.32** (gembascan.io). Mainnet RPC =
-**gmb1→.82, gmb2→.83, gmb3→.84** (fresh subdomains; testnet's rpc1/2/3 die with the testnet).
+**gmb1→.82, gmb2→.83, gmb3→.84** (fresh subdomains; testnet's rpc1/2/3 move with the testnet to the home Pi 5, see Phase 0.5).
 
 ---
 
@@ -85,7 +85,7 @@ Topology (P1, €0-reuse): 4 validators = Contabo **.82/.83/.84** + the 4th box;
   day that NO mainnet account reuses any devnet/testnet mnemonic-derived key.
 - ✋ Testnet farewell: announce the stop date, then execute Phase 0.5 below.
 
-## Phase 0.5 — TESTNET DECOMMISSION + fresh boxes (THE NEXT STEP — owner plan 2026-07-18)
+## Phase 0.5 — TESTNET MOVE TO PI 5 + fresh boxes (THE NEXT STEP — owner plan 2026-07-18, updated 2026-12-08)
 
 > **🔄 SUPERSEDED IN PART — owner plan 2026-12-08: the testnet is NOT retired, it MOVES to a
 > home Raspberry Pi 5.** The end-of-life below no longer applies; the phased unbond still does.
@@ -317,5 +317,4 @@ From the owner machine, against `https://gmb1.gembascan.io`:
   ratio, founder share of circulating GMB.
 - Run `security/e2e/live-invariants.sh` with a mainnet `config.sh` (leave `C_ONRAMP`
   unset — the check then asserts "no public sale by construction").
-- Keep the on-demand `.100` testnet recipe for upgrade rehearsals
-  (`coordinated-upgrade.md`).
+- Rehearse every upgrade on the Pi 5 testnet first (`coordinated-upgrade.md`).

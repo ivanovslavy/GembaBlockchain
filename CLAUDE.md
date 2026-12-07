@@ -517,7 +517,7 @@ the box.
 > **MAINNET RPC (decided 2026-07-17):** fresh subdomains **`gmb1`/`gmb2`/`gmb3.gembascan.io`**
 > (`gmb1`→**.82**, `gmb2`→**.83**, `gmb3`→**.84**) — deliberately DIFFERENT from the testnet's
 > `rpc1/2/3` so a stale wallet/integration config can never silently hit the other network;
-> `rpc1/2/3` stay testnet-only until the testnet is decommissioned.
+> `rpc1/2/3` stay testnet-only (from 2026-12-08 they serve the Pi 5 testnet, see §13).
 
 ---
 
@@ -623,6 +623,9 @@ the box.
   (rate-limited drip of test GMB, verified live), and `docs/runbooks/testnet-deploy.md`
   + `testnet-launch-checklist.md` for the 5 geo-separated Hetzner validators. Same
   binary/economics as mainnet; run for weeks before planning the public launch.
+  **UPDATED 2026-12-08 (owner):** the testnet is **kept alive** and moves to a home **Raspberry Pi 5** (16 GB, NVMe): one `gembad` as sole validator + archive, plus Blockscout. Same chain (phased unbond, no re-genesis), same hostnames `rpc1/2/3` / `testnet.gembascan.io` via Cloudflare Tunnel; every upgrade is rehearsed there before mainnet. All current boxes go to mainnet. Procedure: `docs/runbooks/mainnet-genesis-ceremony.md` Phase 0.5.
+  The 2026-06-29 version below is superseded where it differs:
+
   **Testnet → mainnet transition (DECIDED 2026-06-29):** the public testnet is **not** kept running
   alongside mainnet. When mainnet is prepared, `gemba-testnet-1` is **stopped and its servers
   (validators + archive `.137` + the dedicated explorer box `213.136.85.32`) are reused for `gemba-1`**
