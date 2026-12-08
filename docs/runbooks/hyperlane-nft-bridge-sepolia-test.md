@@ -24,7 +24,7 @@ and back with Hyperlane Warp Routes, and that every safety property holds:
 | T10 | Validator down | no delivery while the validator is down (ISM threshold not met); delivered after it returns |
 | T11 | Cosmos-EVM JSON-RPC compatibility | agents index Gemba without errors for ≥24 h (logs, gas estimation, `eth_getLogs` ranges) |
 | T12 | Round-trip of 3 tickets in a row + one after a Gemba node restart | all delivered, no stuck message |
-| T13 | Marketplace compatibility: the bridged ticket sells on Sepolia through **Seaport** (the protocol OpenSea uses) for test **USDC**, then **USDT**, then **EURC** | seller receives exactly the price minus 0 fees, buyer owns the tokenId; then the buyer bridges it back to Gemba (T2 path) |
+| T13 | Marketplace compatibility: the bridged ticket sells on Sepolia through **Seaport** (the protocol OpenSea uses) for **ETH** (native), then test **USDC**, then **USDT**, then **EURC** | seller receives exactly the price minus 0 fees, buyer owns the tokenId; then the buyer bridges it back to Gemba (T2 path) |
 
 Every result goes into `docs/test-run-YYYY-MM-DD-hyperlane-sepolia.md` (command, tx hash, outcome).
 
