@@ -24,6 +24,7 @@ and back with Hyperlane Warp Routes, and that every safety property holds:
 | T10 | Validator down | no delivery while the validator is down (ISM threshold not met); delivered after it returns |
 | T11 | Cosmos-EVM JSON-RPC compatibility | agents index Gemba without errors for ≥24 h (logs, gas estimation, `eth_getLogs` ranges) |
 | T12 | Round-trip of 3 tickets in a row + one after a Gemba node restart | all delivered, no stuck message |
+| T13 | Marketplace compatibility: the bridged ticket sells on Sepolia through **Seaport** (the protocol OpenSea uses) for test **USDC**, then **USDT**, then **EURC** | seller receives exactly the price minus 0 fees, buyer owns the tokenId; then the buyer bridges it back to Gemba (T2 path) |
 
 Every result goes into `docs/test-run-YYYY-MM-DD-hyperlane-sepolia.md` (command, tx hash, outcome).
 
@@ -52,6 +53,24 @@ Every result goes into `docs/test-run-YYYY-MM-DD-hyperlane-sepolia.md` (command,
   on **Sepolia and Gemba testnet**, never on a mainnet RPC. Script guard: refuse to send unless
   `eth_chainId` is 11155111 or 821207. Copy the address from this doc or the code, never from tx
   history (address poisoning, the fake e298 look-alikes).
+- **Test tokens (owner 2026-12-08): only the existing ones, all supplied by e298.** Balances read on-chain 2026-12-08:
+
+  | Chain | Token | Address | Decimals | e298 balance |
+  |---|---|---|---|---|
+  | Sepolia | ETH (gas) | native | 18 | 419.38 |
+  | Sepolia | USDC (GembaPay test) | `0xC4De068C028127bdB44670Edb82e6E3Ff4113E49` | 6 | 97,692.59 |
+  | Sepolia | USDT (GembaPay test) | `0x00D75E583DF2998C7582842e69208ad90820Eaa1` | 6 | 67,946.81 |
+  | Sepolia | EURC (GembaPay MockEURC) | `0x2FCb50B9cA1cf336a287C1b9987720FC541260B4` | 6 | 96,150.41 |
+  | Gemba testnet | GMB (gas) | native | 18 | 98,884.84 |
+  | Gemba testnet | USDT (faucet) | `0xF61647866ad7be8137230Ad688092D2f3F4A1666` | 6 | 99,780 |
+  | Gemba testnet | USDC (faucet) | `0xc9af98AD8ae78086620821F9Ceb05842Dd7950CF` | 6 | 99,850 |
+  | Gemba testnet | EURC (faucet) | `0x7Ff43282d7939418a3f0A308E2d48Dd93536044e` | 6 | 100,000 |
+
+  **Use:**
+  - Sepolia ETH and GMB pay the gas.
+  - The Sepolia USDC/USDT/EURC pay the T13 Seaport sales (e.g. 10 each, buyer = a test key funded by e298).
+  - The bridge itself moves NFTs only and needs no stablecoin.
+  - The Gemba-side stablecoins are not needed: no marketplace on Gemba, by decision. They stay with e298.
 - Deployer: about **0.3–0.5 SepoliaETH** for the Hyperlane core already on Sepolia (we only deploy
   the warp route + ISM there) and test transfers, plus **testnet GMB** (from e298).
 - Relayer key: about 0.1 SepoliaETH + some GMB, to pay for delivery transactions on both chains.
@@ -73,8 +92,9 @@ Every result goes into `docs/test-run-YYYY-MM-DD-hyperlane-sepolia.md` (command,
    
    Commands below show the shape. **Verify flags against the version in use.**
 4. Sepolia balance of the deployer, and testnet GMB balance.
-5. Gemba RPC: `eth_chainId` = `0xc87d7`; `eth_getLogs` over a 10k-block range answers. Note the max range if it errors.
-6. Verify that Hyperlane does not depend on the canonical CREATE2 factory (see ceremony runbook, Phase 5, 0a).
+5. Sepolia: Seaport 1.6 is deployed (canonical address per the Seaport repo, `eth_getCode` ≠ 0x) for T13.
+6. Gemba RPC: `eth_chainId` = `0xc87d7`; `eth_getLogs` over a 10k-block range answers. Note the max range if it errors.
+7. Verify that Hyperlane does not depend on the canonical CREATE2 factory (see ceremony runbook, Phase 5, 0a).
    On the testnet the factory exists; on a fresh mainnet it doesn't.
 
 ## 3. Step 1: register Gemba testnet in a local Hyperlane registry
@@ -133,7 +153,7 @@ Deployed by `hl-deployer` directly, or through `PlatformRegistry` if that is sim
 
 ## 7b. Automated e2e suite
 The tests are not only run by hand. `security/e2e/hyperlane-bridge-e2e.sh` (written in this stage,
-kept in the repo, laptop-run) drives T1–T10 and T12 end-to-end, and T11 as a separate soak check:
+kept in the repo, laptop-run) drives T1–T10, T12 and T13 end-to-end, and T11 as a separate soak check:
 - **Input:** a `config.local.sh` (gitignored) with RPCs, route/Mailbox addresses and test keys.
 - **What it does per test:** the transactions, waits for delivery (with timeout), reads the result
   on-chain on BOTH sides (owner of tokenId, balances, `delivered(messageId)`), and prints raw values
@@ -146,7 +166,7 @@ kept in the repo, laptop-run) drives T1–T10 and T12 end-to-end, and T11 as a s
   (section 9), and asserts the balances.
 
 ## 8. Step 6: run the tests (T1–T12)
-Order: T11 runs in the background the whole time. Then T1 → T3 → T2 → T7 → T4 → T5 → T6 → T8 → T9 → T10 → T12.
+Order: T11 runs in the background the whole time. Then T1 → T3 → T2 → T7 → T4 → T5 → T6 → T8 → T9 → T10 → T12 → T13.
 - T6 replay: take the delivered message + metadata from the relayer log and call `Mailbox.process` again.
   It must revert.
 - T8 forged: sign a checkpoint with a random key and call `process`. It must revert in the ISM.
@@ -155,7 +175,7 @@ Order: T11 runs in the background the whole time. Then T1 → T3 → T2 → T7 �
 
 ## 9. Step 7: close the test
 1. Write `docs/test-run-…-hyperlane-sepolia.md` with every T result and tx hash. Commit + push.
-2. **Refund to e298:** sweep every test key on **both** chains (SepoliaETH and GMB) back to e298,
+2. **Refund to e298:** sweep every test key on **both** chains (SepoliaETH, GMB and any test USDC/USDT/EURC) back to e298,
    keeping only the exact gas for the sweep transaction itself. Then check that each test key's balance is
    ≈0 on both chains, and that e298's balance = start − total spent (cross-check with the top-up/refund log).
 3. Stop and remove the agents and their data on the Pi. Only after the refund is verified, delete the four test keys.
