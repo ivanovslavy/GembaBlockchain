@@ -45,9 +45,15 @@ Every result goes into `docs/test-run-YYYY-MM-DD-hyperlane-sepolia.md` (command,
 - Gemba testnet: the existing public endpoint (`rpc1/2/3.gembascan.io`).
 - Sepolia: the existing provider (Infura key, as GembaPay uses). Never commit the key.
 
-**Funds**
+**Funds: donor = `0x8eB8Bf106EbC9834a2586D04F73866C7436Ce298` ("e298", owner 2026-12-08)**
+- e298 funds every test key with **SepoliaETH and testnet GMB**, and **everything unspent goes back to
+  e298** at the end (section 9). Log each top-up and each refund (tx hash) in the test-run doc.
+- 🔴 e298 also holds **real mainnet value** on Ethereum. Its key is used here only to send funds
+  on **Sepolia and Gemba testnet**, never on a mainnet RPC. Script guard: refuse to send unless
+  `eth_chainId` is 11155111 or 821207. Copy the address from this doc or the code, never from tx
+  history (address poisoning, the fake e298 look-alikes).
 - Deployer: about **0.3–0.5 SepoliaETH** for the Hyperlane core already on Sepolia (we only deploy
-  the warp route + ISM there) and test transfers, plus **GMB on testnet** (the faucet/founder covers it).
+  the warp route + ISM there) and test transfers, plus **testnet GMB** (from e298).
 - Relayer key: about 0.1 SepoliaETH + some GMB, to pay for delivery transactions on both chains.
 - Validators: a little gas on their origin chain for the one-time `ValidatorAnnounce`.
 
@@ -125,6 +131,20 @@ Deployed by `hl-deployer` directly, or through `PlatformRegistry` if that is sim
 - Run as docker containers or systemd units with `MemoryMax`, `Restart=on-failure`, logs to journald.
 - Before tests: each validator has announced (`ValidatorAnnounce`), and the relayer logs show both chains indexed.
 
+## 7b. Automated e2e suite
+The tests are not only run by hand. `security/e2e/hyperlane-bridge-e2e.sh` (written in this stage,
+kept in the repo, laptop-run) drives T1–T10 and T12 end-to-end, and T11 as a separate soak check:
+- **Input:** a `config.local.sh` (gitignored) with RPCs, route/Mailbox addresses and test keys.
+- **What it does per test:** the transactions, waits for delivery (with timeout), reads the result
+  on-chain on BOTH sides (owner of tokenId, balances, `delivered(messageId)`), and prints raw values
+  before PASS/FAIL. A test that can't reach its condition is FAIL, never "skipped".
+- **Agent tests (T9/T10):** stop/start the agent over SSH on the Pi.
+- **Output:** a log + summary table, attached to the test-run doc. Exit code ≠ 0 on any FAIL.
+- **Reused later:** before stage 2 (target chain), before the mainnet Hyperlane deploy, and after every
+  chain upgrade that touches JSON-RPC/EVM, rehearsed first on the Pi testnet.
+- **Also covers the funding:** the run starts with "top up from e298" and ends with "refund to e298"
+  (section 9), and asserts the balances.
+
 ## 8. Step 6: run the tests (T1–T12)
 Order: T11 runs in the background the whole time. Then T1 → T3 → T2 → T7 → T4 → T5 → T6 → T8 → T9 → T10 → T12.
 - T6 replay: take the delivered message + metadata from the relayer log and call `Mailbox.process` again.
@@ -135,8 +155,10 @@ Order: T11 runs in the background the whole time. Then T1 → T3 → T2 → T7 �
 
 ## 9. Step 7: close the test
 1. Write `docs/test-run-…-hyperlane-sepolia.md` with every T result and tx hash. Commit + push.
-2. Stop and remove the agents and their data on the Pi. Delete the four test keys
-   (any leftover SepoliaETH goes back to the main test wallet first).
+2. **Refund to e298:** sweep every test key on **both** chains (SepoliaETH and GMB) back to e298,
+   keeping only the exact gas for the sweep transaction itself. Then check that each test key's balance is
+   ≈0 on both chains, and that e298's balance = start − total spent (cross-check with the top-up/refund log).
+3. Stop and remove the agents and their data on the Pi. Only after the refund is verified, delete the four test keys.
 3. Contracts stay deployed (harmless, the addresses are documented). The route is useless without the agents.
 4. Owner decisions before stage 2: target chain (Base recommended); 1155 events; bridging only after `endEvent`.
 
@@ -152,4 +174,4 @@ Order: T11 runs in the background the whole time. Then T1 → T3 → T2 → T7 �
 - Add `gemba` to the public Hyperlane registry (PR) only when routes go live, so the Hyperlane explorer shows messages.
 
 ## Estimated effort
-Step 0–5: about 1 day. Tests: 1 day plus the 24 h T11 soak. Close: about 2 h. **Total 2–3 days**, Pi tied up for that window.
+Step 0–5: about 1 day. e2e script + tests: 1–1.5 days plus the 24 h T11 soak. Close: about 2 h. **Total 2–3 days**, Pi tied up for that window.
