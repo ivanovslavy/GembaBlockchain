@@ -21,3 +21,4 @@ Operational runbooks for running and maintaining GembaBlockchain nodes. Pair wit
 
 These are **social/operational** procedures: there is no admin key that force-runs
 the chain (§6). Test every procedure on a devnet/testnet before mainnet (§0.9).
+- [hyperlane-nft-bridge-sepolia-test.md](hyperlane-nft-bridge-sepolia-test.md) — NFT bridge stage 1 test plan (Gemba testnet ↔ Sepolia), not started

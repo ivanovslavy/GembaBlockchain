@@ -54,6 +54,7 @@ Facts from the contracts (`/gembaticket.com/blockchain/contracts`, read 2026-12-
 
 ## Stages
 1. **Test: Gemba testnet ↔ Sepolia**, on the current testnet (later the home Pi 5 testnet).
+   Detailed runbook: [`runbooks/hyperlane-nft-bridge-sepolia-test.md`](runbooks/hyperlane-nft-bridge-sepolia-test.md).
    - Deploy Hyperlane core on Gemba testnet (`hyperlane core deploy`). Sepolia already has
      Hyperlane core. Run our own validator(s) + relayer.
    - Deploy one ERC721 Warp Route for one test event contract (an ended event).
